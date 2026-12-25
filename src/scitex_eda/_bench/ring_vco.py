@@ -67,6 +67,11 @@ def bench(sim, d, tag, netfile, targets, cond, point):
     )
 
 
+def reachable(vctl, vdd) -> list:
+    """The control voltages a circuit on this supply can really get: none above the supply."""
+    return [v for v in vctl if v <= vdd]
+
+
 def sweep(sim, d, tag, netfile, targets, cond, point, vctl, jobs=2):
     """Tuning curve {control voltage: MHz or None} and whether its range contains the target."""
 
@@ -74,6 +79,7 @@ def sweep(sim, d, tag, netfile, targets, cond, point, vctl, jobs=2):
         o = oscillate(sim, d, f"{tag}_v{v}", netfile, v, cond["load_ff"], point)
         return round(o["f"] / 1e6, 2) if o else None
 
+    vctl = reachable(vctl, point["vdd_v"])
     with ThreadPoolExecutor(jobs) as ex:
         f = list(ex.map(one, vctl))
     seen = [x for x in f if x]
