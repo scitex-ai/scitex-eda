@@ -1,11 +1,14 @@
 import copy
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
 from scitex_eda import load_result, render_table, verify_result
 from scitex_eda._result import ResultError, describe, judge
+
+RECORDED_VCO = Path(__file__).parent / "fixtures" / "recorded" / "vco_250MHz"
 
 
 def _result():
@@ -165,3 +168,16 @@ def test_changed_requirement_is_noticed(run):
     # Act
     # Assert
     assert verify_result(run).ok is False
+
+
+@pytest.mark.parametrize(
+    "inside, words", [(True, "target inside, met"), (False, "target NOT inside, MISSED")]
+)
+def test_text_says_whether_the_target_is_inside_the_tuning_range(inside, words):
+    # Arrange
+    r = json.loads((RECORDED_VCO / "result.json").read_text())
+    r["corners"]["slow"]["covers_target"] = inside
+    # Act
+    line = next(x for x in describe(r).splitlines() if "(slow, tuning_range)" in x)
+    # Assert
+    assert words in line and "160.1 MHz at the standard control voltage" in line

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from scitex_eda._bench.ring_vco import measure_frequency
+from scitex_eda._bench.ring_vco import measure_frequency, reachable
 
 
 def _square(f, vdd=1.8, amplitude=1.0, tstop=60e-9, n=4000):
@@ -34,3 +34,12 @@ def test_flat_output_is_not_an_oscillation():
     o = measure_frequency(t, np.full(4000, 0.9), np.zeros(4000), 1.8, 18e-9)
     # Assert
     assert o is None
+
+
+def test_tuning_range_stops_at_the_supply_of_the_corner():
+    # Arrange
+    vctl = [0.6, 0.9, 1.5, 1.8]
+    # Act
+    got = reachable(vctl, 1.62)
+    # Assert
+    assert got == [0.6, 0.9, 1.5]

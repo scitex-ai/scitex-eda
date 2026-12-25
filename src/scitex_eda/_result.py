@@ -89,6 +89,11 @@ def _point(p) -> str:
 def _corner(x) -> str:
     if x.get("checks") is None:
         return "not measured"
+    if x["judge"] == "tuning_range":  # the value alone is not judged, only what it can be tuned to
+        seen = [f for f in x["curve_mhz"].values() if f]
+        span = f"tuning range {min(seen):.4g} to {max(seen):.4g} MHz" if seen else "no oscillation"
+        inside = "target inside, met" if x["covers_target"] else "target NOT inside, MISSED"
+        return f"{_values(x['checks'])} at the standard control voltage; {span}: {inside}"
     text = _values(x["checks"]) + (" met" if x["values_met"] else " MISSED")
     if "covers_target" in x:
         text += "; tuning range " + ("covers" if x["covers_target"] else "does NOT cover")
