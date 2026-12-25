@@ -1,0 +1,28 @@
+.subckt ring_vco vctl out vdd vss
+XM0 vbp vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.37 as=0.37 pd=2.74 ps=2.74
+XM1 vbp vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.925 as=0.925 pd=5.74 ps=5.74
+XM2 x1n vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.14 as=0.37 pd=0.28 ps=2.74
+XM3 n0 n4 x1n vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.14 pd=2.74 ps=0.28
+XM4 x1p vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.35 as=0.925 pd=0.28 ps=5.74
+XM5 n0 n4 x1p vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.35 pd=5.74 ps=0.28
+XM6 x2n vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.14 as=0.37 pd=0.28 ps=2.74
+XM7 n1 n0 x2n vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.14 pd=2.74 ps=0.28
+XM8 x2p vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.35 as=0.925 pd=0.28 ps=5.74
+XM9 n1 n0 x2p vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.35 pd=5.74 ps=0.28
+XM10 x3n vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.14 as=0.37 pd=0.28 ps=2.74
+XM11 n2 n1 x3n vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.14 pd=2.74 ps=0.28
+XM12 x3p vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.35 as=0.925 pd=0.28 ps=5.74
+XM13 n2 n1 x3p vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.35 pd=5.74 ps=0.28
+XM14 x4n vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.14 as=0.37 pd=0.28 ps=2.74
+XM15 n3 n2 x4n vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.14 pd=2.74 ps=0.28
+XM16 x4p vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.35 as=0.925 pd=0.28 ps=5.74
+XM17 n3 n2 x4p vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.35 pd=5.74 ps=0.28
+XM18 x5n vctl vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.285 ad=0.14 as=0.37 pd=0.28 ps=2.74
+XM19 n4 n3 x5n vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.14 pd=2.74 ps=0.28
+XM20 x5p vbp vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.285 ad=0.35 as=0.925 pd=0.28 ps=5.74
+XM21 n4 n3 x5p vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.35 pd=5.74 ps=0.28
+XM22 b0 n4 vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.37 pd=2.74 ps=2.74
+XM23 b0 n4 vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.925 pd=5.74 ps=5.74
+XM24 out b0 vss vss sky130_fd_pr__nfet_01v8 w=1 l=0.15 ad=0.37 as=0.37 pd=2.74 ps=2.74
+XM25 out b0 vdd vdd sky130_fd_pr__pfet_01v8 w=2.5 l=0.15 ad=0.925 as=0.925 pd=5.74 ps=5.74
+.ends

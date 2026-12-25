@@ -1,0 +1,37 @@
+{
+ "schema": "scitex-eda/frozen-requirements/v1",
+ "sha256": "ad2867ecb1fcf1962752e131cca20c6497bc65c16bf6ffe1cddc02ee63a89b83",
+ "requirements": {
+  "schema": "scitex-eda/requirements/v1",
+  "name": "vco_250MHz",
+  "circuit": "ring_vco",
+  "pdk": "sky130A",
+  "targets": {
+   "f_mhz": 250,
+   "f_tol": 0.03
+  },
+  "conditions": {
+   "vctl_v": 0.9,
+   "load_ff": 5,
+   "corner": "tt",
+   "temp_c": 27,
+   "vdd_v": 1.8
+  },
+  "corners": [
+   {
+    "name": "slow",
+    "corner": "ss",
+    "temp_c": 100,
+    "vdd_v": 1.62,
+    "judge": "tuning_range"
+   },
+   {
+    "name": "fast",
+    "corner": "ff",
+    "temp_c": -40,
+    "vdd_v": 1.98,
+    "judge": "tuning_range"
+   }
+  ]
+ }
+}
