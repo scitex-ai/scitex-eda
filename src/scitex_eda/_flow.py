@@ -169,6 +169,7 @@ def run_flow(frozen: str | Path, run_dir: str | Path, *, jobs: int = 2) -> Resul
         last["corners"] = _run_corners(ctx, d, d / f"{ctx.circuit.name}_pex.spice")
     r = _assemble(req, ctx, rounds, faults, tools, limit)
     if ctx.circuit.sweep and last.get("after_layout"):
+        ctx.log("tuning curves, before and after layout (some minutes without output)")
         d = run_dir / f"round{last['round']}"
         for tag, net in (("before", "sch"), ("after", "pex")):
             f = d / f"{ctx.circuit.name}_{net}.spice"

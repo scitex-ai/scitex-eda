@@ -35,5 +35,17 @@ scitex-eda flow execute vco.lock.json --run-dir runs/vco-1 --jobs 4
 scitex-eda result show runs/vco-1
 ```
 
+**`judge`** says how a corner counts for the verdict:
+
+| `judge` | The corner passes when |
+|---|---|
+| `target` | every target is met there too |
+| `tuning_range` | the target frequency lies inside the tuning range (oscillators only); the frequency at the standard control voltage is shown, not judged |
+| `report` | always; values are shown, and a miss is marked |
+
+Two more tables are optional. `start:` sets the sizes the search begins with; `circuit
+show NAME` prints their keys and defaults. `search: {max_rounds: 8}` changes the number
+of rounds (default 5).
+
 The layout is `runs/vco-1/round<N>/ring_vco.gds`. For another frequency, write a
 new file with a new name and run again. Nothing is drawn by hand.

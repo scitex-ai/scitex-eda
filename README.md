@@ -6,7 +6,9 @@
   </a>
 </p>
 
-<p align="center"><b>From a written requirement to a checked analog layout, with open-source EDA programs on SKY130. Made for AI agents such as Claude Code and Codex, and for people.</b></p>
+<p align="center"><b>Write down what a small circuit on a chip has to do. scitex-eda draws the circuit and tests the drawing. If the circuit misses the goal, it changes the sizes and tries again, and if no try works, it says so.</b></p>
+
+<p align="center">EDA is short for <i>electronic design automation</i>: software for designing chips.</p>
 
 <p align="center">
   <a href="https://scitex-eda.readthedocs.io/">Full Documentation</a> · <code>uv pip install scitex-eda</code>
@@ -23,6 +25,14 @@
   <a href="https://codecov.io/gh/scitex-ai/scitex-eda"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-eda/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
+
+![You write the goal, the tool draws the circuit, the tool tests it](https://raw.githubusercontent.com/scitex-ai/scitex-eda/main/docs/overview.png)
+
+- **For whom:** people who design or study chips, and AI agents such as Claude Code and Codex that work for them.
+- **What you get:** a drawing of the circuit in the file format chip factories use, and a report of every test, passed or failed.
+- **What you do not get:** a chip. No circuit from this tool has been manufactured yet; all tests are computer simulations.
+
+Everything below is for circuit designers.
 
 ![A requirement becomes a layout, is checked, and is judged by a separate test bench](https://raw.githubusercontent.com/scitex-ai/scitex-eda/main/docs/flow.png)
 

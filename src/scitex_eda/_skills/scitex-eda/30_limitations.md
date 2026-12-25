@@ -41,6 +41,6 @@ tags: [scitex-eda-limitations]
 - **Fitted constants** are used for sizing only, never for a verdict:
   `avt_mv_um = 5.0` and the latch weight in the slicer's sigma estimate, and its
   first delay margin of 0.93.
-- **Layout area** is not reported.
+- **Layout area** is not a target. Width and height are in `result.json`, not in `result show`.
 - **Reference currents and clocks** are ideal sources in every bench.
 - **Magic 8.3.679 to 8.3.719** were not tested and are refused.

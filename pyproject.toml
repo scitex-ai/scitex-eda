@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-eda"
-version = "0.1.0"
-description = "From a frozen requirement to a checked analog layout with open-source EDA tools: sizing, layout, DRC, LVS, extraction and an independent test bench"
+version = "0.1.1"
+description = "Write down what a small circuit on a chip has to do; get a drawing of it and an honest test report. Analog layout with open-source EDA tools on SKY130"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-only"
