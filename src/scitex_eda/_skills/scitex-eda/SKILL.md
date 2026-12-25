@@ -3,7 +3,7 @@ name: scitex-eda
 description: |
   [WHAT] From a frozen requirement to a checked analog layout with open-source EDA tools on SKY130: sizing (ngspice), layout (Magic), DRC (Magic and KLayout), LVS (netgen), R and C extraction, independent test bench, verdict with conditions and corners.
   [WHEN] Use when the user asks to "design a ring oscillator / transmit driver / slicer / charge pump", "size this circuit", "generate the layout", "run DRC and LVS", "simulate after layout", "check the slow corner", or to change a requirement and regenerate a layout.
-  [HOW] `scitex-eda requirements freeze FILE`, `scitex-eda flow run LOCK --run-dir DIR`, `scitex-eda result show DIR`.
+  [HOW] `scitex-eda requirements freeze FILE`, `scitex-eda flow execute LOCK --run-dir DIR`, `scitex-eda result show DIR`.
 tags: [scitex-eda]
 primary_interface: cli
 interfaces:

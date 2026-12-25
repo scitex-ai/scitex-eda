@@ -31,7 +31,7 @@ corners:               # judge: target | tuning_range | report
 ```bash
 scitex-eda toolchain check
 scitex-eda requirements freeze vco.yaml -o vco.lock.json
-scitex-eda flow run vco.lock.json --run-dir runs/vco-1 --jobs 4
+scitex-eda flow execute vco.lock.json --run-dir runs/vco-1 --jobs 4
 scitex-eda result show runs/vco-1
 ```
 

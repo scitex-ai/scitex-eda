@@ -21,6 +21,7 @@ tests/logs/
 
 # Sphinx local build output
 docs/sphinx/_build/
+src/scitex_eda/_sphinx_html/
 
 # Runtime data
 *.sqlite3

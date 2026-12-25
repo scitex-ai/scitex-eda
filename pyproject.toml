@@ -77,6 +77,7 @@ scitex-eda = "scitex_eda"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scitex_eda"]
+artifacts = ["src/scitex_eda/_sphinx_html/**"]  # built by the release workflow
 
 [tool.hatch.build.targets.sdist]
 include = [

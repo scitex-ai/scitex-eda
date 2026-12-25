@@ -1,6 +1,6 @@
-"""Copy the files the real programs wrote in a run folder to tests/fixtures/recorded.
+"""Copy the files the real programs wrote in a run folder to tests/scitex_eda/fixtures/recorded.
 
-    python scripts/record_fixtures.py RUN_DIR tests/fixtures/recorded/NAME
+    python scripts/record_fixtures.py RUN_DIR tests/scitex_eda/fixtures/recorded/NAME
 
 Only installation paths and the user name are replaced. Numbers and wording stay as written.
 """

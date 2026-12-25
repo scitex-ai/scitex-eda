@@ -14,7 +14,7 @@ starts them as separate programs or reads their files by path.
 Python packages it installs: click (BSD-3-Clause), numpy (BSD-3-Clause), PyYAML (MIT).
 
 **SKY130 content.** The layout generators use rule values and layer names of the
-SKY130 process. `tests/fixtures/recorded/` holds reports and netlists that the
+SKY130 process. `tests/scitex_eda/fixtures/recorded/` holds reports and netlists that the
 programs wrote for our own circuits. They contain device names and rule names of the
 open-source PDK, Copyright The SkyWater PDK Authors, Apache-2.0. No model file,
 technology file or rule deck is included.

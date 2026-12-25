@@ -80,12 +80,15 @@ def test_wrong_width_changes_exactly_one_line(name):
 def test_ring_with_an_even_number_of_stages_is_refused():
     # Arrange
     c = get_circuit("ring_vco")
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="odd"):
         c.topology(dict(c.start, stages=4), PDK.l_min)
 
 
 def test_unknown_corner_is_refused(tmp_path):
-    # Arrange / Act / Assert
+    # Arrange
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="no corner"):
         PDK.model_lines(None, "typical")

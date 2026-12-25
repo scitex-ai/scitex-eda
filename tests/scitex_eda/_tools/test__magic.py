@@ -9,7 +9,8 @@ MINIMUM = (8, 3, 720)
 def test_old_version_is_refused(recorded):
     # Arrange
     log = (recorded / "old_magic/extract.log.txt").read_text()
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ToolchainError, match="8.3.678 is older"):
         check_log(log, MINIMUM)
 
@@ -24,20 +25,24 @@ def test_current_version_is_accepted(final_round):
 
 
 def test_log_without_a_version_is_refused():
-    # Arrange / Act / Assert
+    # Arrange
+    # Act
+    # Assert
     with pytest.raises(ToolchainError, match="did not start"):
         check_log("", MINIMUM)
 
 
 def test_clean_layout_has_no_error(final_round):
-    # Arrange / Act
+    # Arrange
+    # Act
     r = read_drc(final_round / "drc_magic.rpt")
     # Assert
     assert r == dict(count=0, rules=[])
 
 
 def test_thin_wire_is_reported_with_its_rule(vco_run):
-    # Arrange / Act
+    # Arrange
+    # Act
     r = read_drc(vco_run / "faults/narrow/drc_magic.rpt")
     # Assert
     assert r["count"] > 0 and any("width" in rule for rule in r["rules"])
@@ -55,7 +60,8 @@ def test_cut_report_is_not_a_clean_one(final_round, tmp_path):
 
 
 def test_missing_report_is_not_a_clean_one(tmp_path):
-    # Arrange / Act
+    # Arrange
+    # Act
     r = read_drc(tmp_path / "none.rpt")
     # Assert
     assert r["count"] is None

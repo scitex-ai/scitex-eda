@@ -44,7 +44,8 @@ def test_frozen_file_edited_afterwards_is_refused(examples, tmp_path):
     # Arrange
     lock = freeze_requirements(examples / "vco_250MHz.yaml", tmp_path / "v.lock.json").path
     lock.write_text(lock.read_text().replace('"f_tol": 0.03', '"f_tol": 0.3'))
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(RequirementsError, match="changed after freezing"):
         load_frozen(lock)
 
@@ -53,7 +54,8 @@ def test_unfrozen_file_is_refused(examples, tmp_path):
     # Arrange
     plain = tmp_path / "plain.json"
     plain.write_text(json.dumps(_data(examples)))
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(RequirementsError, match="not frozen"):
         load_frozen(plain)
 
@@ -62,7 +64,8 @@ def test_freezing_other_content_over_an_existing_file_is_refused(examples, tmp_p
     # Arrange
     out = tmp_path / "v.lock.json"
     freeze_requirements(examples / "vco_250MHz.yaml", out)
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(RequirementsError, match="new file name"):
         freeze_requirements(examples / "vco_400MHz.yaml", out)
 

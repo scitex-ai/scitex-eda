@@ -1,0 +1,5 @@
+audit:
+  root-whitelist:
+    files:
+      - AGENTS.md       # AI agents look for it at the root of a repository
+      - THIRD_PARTY.md  # licences of the external programs, next to LICENSE

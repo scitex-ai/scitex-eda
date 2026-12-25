@@ -26,7 +26,8 @@ def _logger(path: Path):
 
     def log(*parts):
         line = f"[{time.time() - t0:6.0f}s] " + " ".join(map(str, parts))
-        print(line, file=sys.stderr, flush=True)
+        sys.stderr.write(line + "\n")
+        sys.stderr.flush()
         with path.open("a", encoding="utf-8") as f:
             f.write(line + "\n")
 

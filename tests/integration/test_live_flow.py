@@ -1,6 +1,6 @@
 """Runs the real programs. Skipped unless SCITEX_EDA_PDK_ROOT is set.
 
-python -m pytest -m eda tests/eda        # about 5 minutes
+python -m pytest -m eda tests/integration        # about 5 minutes
 """
 
 import os

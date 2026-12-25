@@ -12,6 +12,9 @@ from ._base import Circuit
 from ._devices import m
 from ._grid import quick_corner, size_on_grid
 
+LEGS = ("r", "m", "o", "b")
+WIDE_UM = 2.8  # stays below 3 um, where metal 2 needs more spacing
+
 
 def topology(p, lmin):
     """Source-switched charge pump. dn high sinks current, upb low sources current. iref enters a diode NMOS.
@@ -51,11 +54,20 @@ def topology(p, lmin):
     if cp:
         leg_n("b", "vcp", "iref")
         d.append(m("bp", "p", "vcp", "vcp", "vdd", p["wbp"], p["lbp"], 2))
+    wide = {}
+    if (
+        cn and not cp
+    ):  # long mirrors: 1 mV along a narrow source wire already costs 2 % of the current
+        nets = {x["s"] for x in d} | {x["d"] for x in d}
+        wide = dict(
+            netw={n: WIDE_UM for n in sorted(nets) if n[0] in "vy" and n[1:] in LEGS}, rail_w=2.0
+        )
     return dict(
         name="charge_pump",
         ports=["iref", "upb", "dn", "out", "vdd", "vss"],
         devs=d,
         fault_net="out",
+        **wide,
     )
 
 
@@ -104,7 +116,8 @@ Vo out 0 0.9
 
 def _accept(ctx, q, p, guard, at_corner):
     t = ctx.targets
-    ok = q["mismatch"] < 0.9 * guard.get("mismatch", 1) * t["mismatch_max"]
+    room = 0.9 * guard.get("mismatch", 1) * t["mismatch_max"] - guard.get("wire_loss", 0)
+    ok = q["mismatch"] < room
     return ok and q["i_err"] < 0.8 * t["i_tol"]
 
 
@@ -114,10 +127,18 @@ def size(ctx, d, guard):
 
 
 def learn(ctx, guard, h):
-    seen = [h["after_layout"], *(h["corners"][c["name"]] for c in ctx.judged if h.get("corners"))]
-    worst = max(x.get("mismatch_pct") or 0 for x in seen)
-    step = min(0.9, 0.95 * ctx.targets["mismatch_max"] * 100 / worst) if worst else 0.9
-    return dict(guard, wire=h["wire_ff"], mismatch=guard.get("mismatch", 1) * step)
+    """What the layout added to the mismatch is subtracted from the limit. Without such a loss the limit shrinks."""
+    before, after = (h[k].get("mismatch_pct") or 0 for k in ("before_layout", "after_layout"))
+    new = dict(guard, wire=h["wire_ff"])
+    if after > before and after > 95 * ctx.targets["mismatch_max"]:
+        return dict(new, wire_loss=max(guard.get("wire_loss", 0), (after - before) / 100))
+    corners = h.get("corners") or {}
+    seen = [
+        after,
+        *(corners[c["name"]].get("mismatch_pct") or 0 for c in ctx.judged if c["name"] in corners),
+    ]
+    step = min(0.9, 95 * ctx.targets["mismatch_max"] / max(seen)) if max(seen) else 0.9
+    return dict(new, mismatch=guard.get("mismatch", 1) * step)
 
 
 CIRCUIT = Circuit(

@@ -1,4 +1,4 @@
-"""Shared paths. The fixtures below fixtures/recorded were written by the real programs."""
+"""Shared paths. The fixtures below scitex_eda/fixtures/recorded were written by the real programs."""
 
 from pathlib import Path
 
@@ -14,7 +14,7 @@ def examples():
 
 @pytest.fixture
 def recorded():
-    return ROOT / "tests" / "fixtures" / "recorded"
+    return ROOT / "tests" / "scitex_eda" / "fixtures" / "recorded"
 
 
 @pytest.fixture

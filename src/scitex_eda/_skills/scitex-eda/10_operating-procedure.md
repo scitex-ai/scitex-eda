@@ -14,7 +14,7 @@ tags: [scitex-eda-operating-procedure]
 3. **Validate and freeze.** `requirements validate`, then `requirements freeze`.
    From here on the targets are fixed. A changed target is a new file with a new
    name, and the old result stays.
-4. **Run.** `flow run LOCK --run-dir NEW_FOLDER`. It takes minutes to an hour.
+4. **Run.** `flow execute LOCK --run-dir NEW_FOLDER`. It takes minutes to an hour.
    Planted faults are part of the run.
 5. **Read the result.** `result show`, then `result verify`.
 6. **On a miss**, read the `reason` and `run.log`, change the design, freeze

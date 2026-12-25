@@ -11,7 +11,7 @@ tags: [scitex-eda-claude-code]
 scitex-eda skills install ~/.claude/skills      # or <project>/.claude/skills
 ```
 
-- Start `flow run` in the background and wait for its exit.
+- Start `flow execute` in the background and wait for its exit.
 - Judge from `result show` and `result verify`, not from the console text.
 - One run folder per run. Several circuits can run at the same time as long as
   the sum of `--jobs` stays below the number of cores.

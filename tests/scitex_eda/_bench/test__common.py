@@ -1,6 +1,10 @@
+import ast
+from pathlib import Path
+
 import numpy as np
 import pytest
 
+import scitex_eda._bench as bench
 from scitex_eda._bench._common import band, bits_to_pts, check, crossings, eye, prbs7
 
 
@@ -11,7 +15,8 @@ def _wave(bits, ui, swing=0.3, rise=5e-11, n=400):
 
 
 def test_prbs7_repeats_after_127_bits_with_64_ones():
-    # Arrange / Act
+    # Arrange
+    # Act
     b = prbs7(254)
     # Assert
     assert b[:127] == b[127:] and sum(b[:127]) == 64
@@ -57,7 +62,8 @@ def test_eye_without_transitions_is_not_ok():
 
 @pytest.mark.parametrize("op, limit", [("<=", 5), (">=", 5), ("within", [0, 5])])
 def test_unmeasured_value_never_meets_a_limit(op, limit):
-    # Arrange / Act
+    # Arrange
+    # Act
     c = check("x", None, op, limit)
     # Assert
     assert c["met"] is False
@@ -67,7 +73,28 @@ def test_unmeasured_value_never_meets_a_limit(op, limit):
     "value, met", [(242.5, True), (257.5, True), (242.4, False), (257.6, False)]
 )
 def test_band_limits_are_inclusive(value, met):
-    # Arrange / Act
+    # Arrange
+    # Act
     c = check("f", value, "within", band(250, 0.03))
     # Assert
     assert c["met"] is met
+
+
+# ---- the judge shares no code with the design
+
+FILES = sorted(Path(bench.__file__).parent.glob("*.py"))
+FORBIDDEN = ("_circuits", "_pdk", "_flow", "_physical")
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda p: p.name)
+def test_bench_never_imports_design_code(path):
+    # Arrange
+    nodes = [
+        n
+        for n in ast.walk(ast.parse(path.read_text()))
+        if isinstance(n, (ast.Import, ast.ImportFrom))
+    ]
+    # Act
+    names = [f"{getattr(n, 'module', '')} {' '.join(a.name for a in n.names)}" for n in nodes]
+    # Assert
+    assert not [n for n in names if any(f in n for f in FORBIDDEN)]
