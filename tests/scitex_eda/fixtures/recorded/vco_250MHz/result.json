@@ -598,7 +598,7 @@
  "stopped": null,
  "verdict": "pass",
  "reason": "every target, judged corner and check is met",
- "start": "2026-12-25T08:39:10+0000",
- "end": "2026-12-25T08:50:28+0000",
- "runtime_s": 678
+ "start": "2026-12-25T09:04:23+0000",
+ "end": "2026-12-25T09:14:23+0000",
+ "runtime_s": 600
 }

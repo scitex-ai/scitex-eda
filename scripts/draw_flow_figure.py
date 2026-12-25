@@ -25,7 +25,7 @@ STEPS = (
     ("Sizing", "ngspice"),
     ("Layout", "Magic"),
     ("Checks", "DRC twice, LVS, planted faults"),
-    ("Extraction", "R and C, two ways"),
+    ("Extraction", "with and without wire resistance"),
     ("Test bench", "separate code, corners"),
 )
 

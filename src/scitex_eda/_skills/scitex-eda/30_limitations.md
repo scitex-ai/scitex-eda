@@ -17,6 +17,23 @@ tags: [scitex-eda-limitations]
   so the same requirement gives the same layout, but it is not optimised.
 - **Corners**: process, temperature and supply together at the conditions in the
   requirements file. Only ss, ff and tt are used in the examples.
+- **Three examples end without a size.** They are sized for all corners. Sizing keeps a
+  margin for what the layout adds, and no size on the grid meets the target with it at the
+  slow corner (100 °C, 1.62 V). The flow says so and stops before layout.
+
+  | Requirement | Target | Limit with margin | Best at the slow corner |
+  |---|---|---|---|
+  | `charge_pump_200uA_corners` | 3 % | 2.7 % | 2.97 % |
+  | `rx_20mV_corners` | 300 ps | 265 ps | 373 ps |
+  | `rx_10mV_corners` | 400 ps | 353 ps | 398 ps |
+
+  Only the grid was searched (144 and 204 sizes). Another topology or a larger size may
+  meet these targets.
+- **The slicer's layout adds random offset.** In one design (20 mV input) sigma was 4.5 mV
+  before layout, 5.8 mV with wire capacitance and 7.2 mV with wire capacitance and
+  resistance (40 draws each). The two layout values use the same draws, so the
+  increase from resistance is not chance; the first step may partly be. The flow rejects such a
+  design and takes a larger one. Wider wires may be better and were not tried.
 - **Mismatch** is simulated for the slicer offset only, with 40 draws. That gives
   sigma to about 11 %.
 - **Not simulated**: noise, jitter from noise, supply noise, ageing,
@@ -24,5 +41,6 @@ tags: [scitex-eda-limitations]
 - **Fitted constants** are used for sizing only, never for a verdict:
   `avt_mv_um = 5.0` and the latch weight in the slicer's sigma estimate, and its
   first delay margin of 0.93.
+- **Layout area** is not reported.
 - **Reference currents and clocks** are ideal sources in every bench.
 - **Magic 8.3.679 to 8.3.719** were not tested and are refused.
