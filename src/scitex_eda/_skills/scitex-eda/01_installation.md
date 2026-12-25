@@ -19,7 +19,7 @@ The programs and the PDK are not part of the package. Install them yourself:
 | KLayout | with Ruby support; 0.28.16 is tested | your distribution's package, or <https://www.klayout.de/build.html> |
 | netgen (LVS) | 1.5; 1.5.272 is tested | <https://github.com/RTimothyEdwards/netgen> |
 | ngspice | 41 is tested | your distribution, or conda-forge |
-| SKY130 PDK | open_pdks build | <https://github.com/fossi-foundation/ciel> or <https://github.com/RTimothyEdwards/open_pdks> |
+| SKY130 PDK | open_pdks `354ca965b3ea7bc881dc849e27f00d1e1d7a2376` is tested | <https://github.com/fossi-foundation/ciel> or <https://github.com/RTimothyEdwards/open_pdks> |
 
 - **An older Magic is refused.** 8.3.678 gave wrong capacitances with this PDK.
 - **The KLayout from conda-forge has no Ruby** and cannot run the PDK's rule

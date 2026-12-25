@@ -6,6 +6,7 @@ Every number is read from result.json. Nothing is typed by hand.
 """
 
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -18,54 +19,89 @@ GROUPS = (
      "rx_10mV_corners", "charge_pump_100uA_corners", "charge_pump_200uA_corners")),
 )  # fmt: skip
 
+NAMES = {
+    "mismatch": "up/down difference",
+    "swing": "single-ended swing",
+    "eye height": "differential eye",
+}
+
 
 def cell(checks) -> str:
-    shown = [c for c in checks if c["name"] != "bit errors" or c["value"]]
     text = []
-    for c in shown[:2]:
+    for c in [c for c in checks if c["name"] != "bit errors" or c["value"]][:2]:
         value = "-" if c["value"] is None else f"{c['value']:.4g} {c['unit']}"
         text.append(value if c["met"] else f"**{value} (missed)**")
     return ", ".join(text)
 
 
+def tuning(x) -> str:
+    f = [mhz for v, mhz in x["curve_mhz"].items() if float(v) <= x["vdd_v"]]  # not above the supply
+    return f"{x['f_mhz']:.4g} MHz, tunes {min(f):.0f} to {max(f):.0f} MHz"
+
+
 def corner(x) -> str:
-    note = " (fixed control voltage; target is inside the tuning range)"
-    return cell(x["checks"]) + (note if x["judge"] == "tuning_range" and x["met"] else "")
+    """An oscillator is judged at the corners by its tuning range, everything else by its targets."""
+    if x["judge"] == "tuning_range":
+        return tuning(x) if x["met"] else f"**{tuning(x)} (missed)**"
+    return cell(x["checks"])
+
+
+def sigma(r) -> str:
+    v = r.get("verify")
+    if not v:
+        return ""
+    s, n = v["sigma_mv"], v["runs"]
+    text = f"offset sigma {s:.1f} ± {s / math.sqrt(2 * (n - 1)):.1f} mV"
+    return ", " + (text if all(c["met"] for c in v["checks"]) else f"**{text} (missed)**")
 
 
 def limits(checks) -> str:
     text = []
-    for c in [c for c in checks if c["name"] != "bit errors"][:2]:
+    for c in [c for c in checks if c["name"] != "bit errors"][:3]:
+        if c["name"] == "eye width":
+            continue
         lim = c["limit"]
-        lim = "{:.4g} to {:.4g}".format(*lim) if c["op"] == "within" else f"{c['op']} {lim:.4g}"
-        text.append(f"{c['name']} {lim} {c['unit']}")
+        lim = (
+            "{:.4g} to {:.4g}".format(*lim)
+            if c["op"] == "within"
+            else f"≤ {lim:.4g}"
+            if c["op"] == "<="
+            else f"≥ {lim:.4g}"
+        )
+        text.append(f"{NAMES.get(c['name'], c['name'])} {lim} {c['unit']}")
     return ", ".join(text)
+
+
+def target(r) -> str:
+    return limits([*r["after_layout"]["checks"], *(r.get("verify") or {}).get("checks", [])][:4])
 
 
 def main(runs: Path) -> None:
     lines = [
-        "| Requirement | Target | 27 °C, 1.8 V | slow: 100 °C, 1.62 V | fast: −40 °C, 1.98 V | DRC, LVS, faults |",
+        "| Requirement | Target | Standard: tt, 27 °C, 1.8 V | Slow: ss, 100 °C, 1.62 V | Fast: ff, −40 °C, 1.98 V | Verdict |",
         "|---|---|---|---|---|---|",
     ]
+    result = {n: json.loads((runs / n / "result.json").read_text()) for _, g in GROUPS for n in g}
     for title, names in GROUPS:
         lines.append(f"| **{title}** | | | | | |")
         for n in names:
-            r = json.loads((runs / n / "result.json").read_text())
+            r = result[n]
+            twin = result[n.removesuffix("_corners")]  # same targets, other judged conditions
             if not r.get("after_layout"):
-                lines.append(f"| {n} | | no size found | | | |")
+                lines.append(f"| {n} | {target(twin)} | no size found | | | **fail** |")
                 continue
-            c, after = r["checks"], r["after_layout"]["checks"]
-            ok = all(
+            c, x = r["checks"], r["corners"]
+            clean = all(
                 c[k] and c[k]["ok"] for k in ("drc", "lvs", "pex_consistency", "planted_faults")
             )
-            x = r["corners"]
+            assert clean or r["verdict"] != "pass", n
             row = (
                 n,
-                limits(after),
-                cell(after),
+                target(r),
+                cell(r["after_layout"]["checks"]) + sigma(r),
                 corner(x["slow"]),
                 corner(x["fast"]),
-                "ok" if ok else "**not ok**",
+                "pass" if r["verdict"] == "pass" else "**fail**",
             )
             lines.append("| " + " | ".join(row) + " |")
     f = ROOT / "README.md"
