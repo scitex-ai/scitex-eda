@@ -1,0 +1,23 @@
+schema: scitex-eda/requirements/v1
+name: rx_20mV
+circuit: rx_slicer
+pdk: sky130A
+targets:
+  rate_gbps: 1.0
+  vin_min_mv: 20
+  delay_max_ps: 300
+  sys_offset_max_mv: 5
+  sigma_offset_max_mv: 6
+conditions:
+  vcm_v: 1.65
+  load_ff: 20
+  clk_rise_ps: 50
+  corner: tt
+  temp_c: 27
+  vdd_v: 1.8
+corners:
+  - {name: slow, corner: ss, temp_c: 100, vdd_v: 1.62, judge: report}
+  - {name: fast, corner: ff, temp_c: -40, vdd_v: 1.98, judge: report}
+search:
+  max_rounds: 6
+  wire_guess_ff: {sn: 10, sp: 10, xp: 6, xn: 6, ra: 5, rb: 5, q: 7, qb: 7, tail: 11, clk: 11, ma: 3, mb: 3}

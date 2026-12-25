@@ -1,0 +1,604 @@
+{
+ "schema": "scitex-eda/result/v1",
+ "name": "vco_250MHz",
+ "circuit": "ring_vco",
+ "pdk": "sky130A",
+ "requirements_sha256": "ad2867ecb1fcf1962752e131cca20c6497bc65c16bf6ffe1cddc02ee63a89b83",
+ "toolchain": {
+  "magic": "8.3.720",
+  "klayout": "0.28.16",
+  "ngspice": "41",
+  "netgen": "1.5.272"
+ },
+ "conditions": {
+  "vctl_v": 0.9,
+  "load_ff": 5,
+  "corner": "tt",
+  "temp_c": 27,
+  "vdd_v": 1.8
+ },
+ "targets": [
+  {
+   "name": "frequency",
+   "value": 250.91790843593762,
+   "op": "within",
+   "limit": [
+    242.5,
+    257.5
+   ],
+   "unit": "MHz",
+   "met": true
+  }
+ ],
+ "before_layout": {
+  "f_mhz": 310.6383976916723,
+  "idd_ua": 56.322179286828856,
+  "checks": [
+   {
+    "name": "frequency",
+    "value": 310.6383976916723,
+    "op": "within",
+    "limit": [
+     242.5,
+     257.5
+    ],
+    "unit": "MHz",
+    "met": false
+   }
+  ],
+  "curve_mhz": {
+   "0.6": 3.79,
+   "0.7": 28.46,
+   "0.8": 125.76,
+   "0.9": 310.64,
+   "1.0": 534.53,
+   "1.2": 957.64,
+   "1.5": 1284.37,
+   "1.8": 1422.56
+  },
+  "covers_target": true
+ },
+ "after_layout": {
+  "f_mhz": 250.91790843593762,
+  "idd_ua": 53.33464317568503,
+  "checks": [
+   {
+    "name": "frequency",
+    "value": 250.91790843593762,
+    "op": "within",
+    "limit": [
+     242.5,
+     257.5
+    ],
+    "unit": "MHz",
+    "met": true
+   }
+  ],
+  "curve_mhz": {
+   "0.6": 3.21,
+   "0.7": 23.72,
+   "0.8": 102.91,
+   "0.9": 250.92,
+   "1.0": 428.25,
+   "1.2": 755.04,
+   "1.5": 984.91,
+   "1.8": 1078.27
+  },
+  "covers_target": true
+ },
+ "verify": null,
+ "corners": {
+  "slow": {
+   "name": "slow",
+   "corner": "ss",
+   "temp_c": 100,
+   "vdd_v": 1.62,
+   "judge": "tuning_range",
+   "f_mhz": 160.05420236784283,
+   "idd_ua": 32.69133703005134,
+   "checks": [
+    {
+     "name": "frequency",
+     "value": 160.05420236784283,
+     "op": "within",
+     "limit": [
+      242.5,
+      257.5
+     ],
+     "unit": "MHz",
+     "met": false
+    }
+   ],
+   "values_met": false,
+   "met": true,
+   "curve_mhz": {
+    "0.6": 3.49,
+    "0.7": 20.03,
+    "0.8": 72.41,
+    "0.9": 160.05,
+    "1.0": 262.24,
+    "1.2": 435.97,
+    "1.5": 554.9,
+    "1.8": 612.03
+   },
+   "covers_target": true
+  },
+  "fast": {
+   "name": "fast",
+   "corner": "ff",
+   "temp_c": -40,
+   "vdd_v": 1.98,
+   "judge": "tuning_range",
+   "f_mhz": 371.1141429804223,
+   "idd_ua": 87.35024063554093,
+   "checks": [
+    {
+     "name": "frequency",
+     "value": 371.1141429804223,
+     "op": "within",
+     "limit": [
+      242.5,
+      257.5
+     ],
+     "unit": "MHz",
+     "met": false
+    }
+   ],
+   "values_met": false,
+   "met": true,
+   "curve_mhz": {
+    "0.6": 2.77,
+    "0.7": 26.5,
+    "0.8": 138.33,
+    "0.9": 371.11,
+    "1.0": 660.6,
+    "1.2": 1217.92,
+    "1.5": 1690.42,
+    "1.8": 1853.95
+   },
+   "covers_target": true
+  }
+ },
+ "checks": {
+  "magic_version": {
+   "required": "8.3.720",
+   "found": "8.3.720",
+   "ok": true
+  },
+  "drc": {
+   "magic": 0,
+   "klayout": 0,
+   "klayout_rules_run": 259,
+   "ok": true
+  },
+  "lvs": {
+   "ok": true,
+   "final": "Final result: Circuits match uniquely.",
+   "flags": [],
+   "devices_layout": 26,
+   "devices_schematic": 26,
+   "devices_expected": 26
+  },
+  "pex_consistency": {
+   "ok": true,
+   "limit": 0.05,
+   "with_r_ff": 22.28,
+   "without_r_ff": 22.23,
+   "diff_pct": 0.2,
+   "worst_net": "n4",
+   "worst_net_diff_pct": 0.4
+  },
+  "planted_faults": {
+   "narrow": {
+    "magic": 2,
+    "klayout": 2,
+    "klayout_rules": {
+     "'m1.1'": 1,
+     "'m1.6'": 1
+    },
+    "lvs_match": true,
+    "lvs_final": "Final result: Circuits match uniquely."
+   },
+   "open": {
+    "magic": 0,
+    "klayout": 0,
+    "klayout_rules": {},
+    "lvs_match": false,
+    "lvs_final": "Final result: Netlists do not match."
+   },
+   "short": {
+    "magic": 0,
+    "klayout": 0,
+    "klayout_rules": {},
+    "lvs_match": false,
+    "lvs_final": "Final result: Top level cell failed pin matching."
+   },
+   "wrong_width_netlist": {
+    "lvs_match": false,
+    "lvs_final": "Final result: Circuits match uniquely.",
+    "flags": [
+     "Property errors"
+    ]
+   },
+   "ok": true
+  }
+ },
+ "rounds": [
+  {
+   "round": 1,
+   "params": {
+    "stages": 5,
+    "wn": 1.0,
+    "wp": 2.5,
+    "ls": 0.48,
+    "li": 0.15,
+    "wbn": 1.0,
+    "wbp": 2.5
+   },
+   "tried": 3,
+   "guard": {
+    "params": {
+     "stages": 5,
+     "wn": 1.0,
+     "wp": 2.5,
+     "ls": 0.48,
+     "li": 0.15,
+     "wbn": 1.0,
+     "wbp": 2.5
+    }
+   },
+   "physical": {
+    "layout": {
+     "width_um": 15.45,
+     "height_um": 8.65
+    },
+    "drc": {
+     "magic": {
+      "count": 0,
+      "rules": []
+     },
+     "klayout": {
+      "count": 0,
+      "rules": {},
+      "rules_run": 259
+     },
+     "ok": true
+    },
+    "lvs": {
+     "match": true,
+     "final": "Final result: Circuits match uniquely.",
+     "flags": [],
+     "devices_layout": 26,
+     "devices_schematic": 26,
+     "devices_expected": 26
+    },
+    "ok": true,
+    "pex": {
+     "resistors": 684,
+     "capacitors": 253,
+     "total_c_ff": 23.72,
+     "fets": 26
+    },
+    "pex_consistency": {
+     "ok": true,
+     "limit": 0.05,
+     "with_r_ff": 23.72,
+     "without_r_ff": 23.67,
+     "diff_pct": 0.21,
+     "worst_net": "n4",
+     "worst_net_diff_pct": 0.4
+    }
+   },
+   "wire_ff": {
+    "vbp": 4.489,
+    "n4": 2.386,
+    "n3": 0.999,
+    "n2": 1.0,
+    "n1": 1.0,
+    "n0": 1.001,
+    "b0": 0.92,
+    "a_944_500": 0.047,
+    "a_944_0": 0.024,
+    "a_514_500": 0.047,
+    "a_514_0": 0.024,
+    "a_2234_500": 0.047,
+    "a_2234_0": 0.024,
+    "a_1804_500": 0.047,
+    "a_1804_0": 0.024,
+    "a_1374_500": 0.047,
+    "a_1374_0": 0.024,
+    "out": 0.607,
+    "vctl": 3.956
+   },
+   "before_layout": {
+    "f_mhz": 249.62420686243348,
+    "idd_ua": 45.285277859259146,
+    "checks": [
+     {
+      "name": "frequency",
+      "value": 249.62420686243348,
+      "op": "within",
+      "limit": [
+       242.5,
+       257.5
+      ],
+      "unit": "MHz",
+      "met": true
+     }
+    ]
+   },
+   "after_layout": {
+    "f_mhz": 202.88578518309478,
+    "idd_ua": 43.3043155074092,
+    "checks": [
+     {
+      "name": "frequency",
+      "value": 202.88578518309478,
+      "op": "within",
+      "limit": [
+       242.5,
+       257.5
+      ],
+      "unit": "MHz",
+      "met": false
+     }
+    ]
+   },
+   "met": false
+  },
+  {
+   "round": 2,
+   "params": {
+    "stages": 5,
+    "wn": 1.0,
+    "wp": 2.5,
+    "ls": 0.285,
+    "li": 0.15,
+    "wbn": 1.0,
+    "wbp": 2.5
+   },
+   "tried": 3,
+   "guard": {
+    "params": {
+     "stages": 5,
+     "wn": 1.0,
+     "wp": 2.5,
+     "ls": 0.285,
+     "li": 0.15,
+     "wbn": 1.0,
+     "wbp": 2.5
+    },
+    "wire": {
+     "vbp": 4.489,
+     "n4": 2.386,
+     "n3": 0.999,
+     "n2": 1.0,
+     "n1": 1.0,
+     "n0": 1.001,
+     "b0": 0.92,
+     "a_944_500": 0.047,
+     "a_944_0": 0.024,
+     "a_514_500": 0.047,
+     "a_514_0": 0.024,
+     "a_2234_500": 0.047,
+     "a_2234_0": 0.024,
+     "a_1804_500": 0.047,
+     "a_1804_0": 0.024,
+     "a_1374_500": 0.047,
+     "a_1374_0": 0.024,
+     "out": 0.607,
+     "vctl": 3.956
+    },
+    "corr": 1.0414385287231505
+   },
+   "physical": {
+    "layout": {
+     "width_um": 14.28,
+     "height_um": 8.65
+    },
+    "drc": {
+     "magic": {
+      "count": 0,
+      "rules": []
+     },
+     "klayout": {
+      "count": 0,
+      "rules": {},
+      "rules_run": 259
+     },
+     "ok": true
+    },
+    "lvs": {
+     "match": true,
+     "final": "Final result: Circuits match uniquely.",
+     "flags": [],
+     "devices_layout": 26,
+     "devices_schematic": 26,
+     "devices_expected": 26
+    },
+    "ok": true,
+    "pex": {
+     "resistors": 653,
+     "capacitors": 247,
+     "total_c_ff": 22.28,
+     "fets": 26
+    },
+    "pex_consistency": {
+     "ok": true,
+     "limit": 0.05,
+     "with_r_ff": 22.28,
+     "without_r_ff": 22.23,
+     "diff_pct": 0.2,
+     "worst_net": "n4",
+     "worst_net_diff_pct": 0.4
+    }
+   },
+   "wire_ff": {
+    "vbp": 4.082,
+    "n4": 2.307,
+    "n3": 0.986,
+    "n2": 0.988,
+    "n1": 0.988,
+    "n0": 0.989,
+    "b0": 0.92,
+    "a_827_500": 0.051,
+    "a_827_0": 0.025,
+    "a_436_500": 0.051,
+    "a_436_0": 0.025,
+    "a_2000_500": 0.051,
+    "a_2000_0": 0.025,
+    "a_1609_500": 0.051,
+    "a_1609_0": 0.025,
+    "a_1218_500": 0.051,
+    "a_1218_0": 0.025,
+    "out": 0.607,
+    "vctl": 3.578
+   },
+   "before_layout": {
+    "f_mhz": 310.6383976916723,
+    "idd_ua": 56.322179286828856,
+    "checks": [
+     {
+      "name": "frequency",
+      "value": 310.6383976916723,
+      "op": "within",
+      "limit": [
+       242.5,
+       257.5
+      ],
+      "unit": "MHz",
+      "met": false
+     }
+    ],
+    "curve_mhz": {
+     "0.6": 3.79,
+     "0.7": 28.46,
+     "0.8": 125.76,
+     "0.9": 310.64,
+     "1.0": 534.53,
+     "1.2": 957.64,
+     "1.5": 1284.37,
+     "1.8": 1422.56
+    },
+    "covers_target": true
+   },
+   "after_layout": {
+    "f_mhz": 250.91790843593762,
+    "idd_ua": 53.33464317568503,
+    "checks": [
+     {
+      "name": "frequency",
+      "value": 250.91790843593762,
+      "op": "within",
+      "limit": [
+       242.5,
+       257.5
+      ],
+      "unit": "MHz",
+      "met": true
+     }
+    ],
+    "curve_mhz": {
+     "0.6": 3.21,
+     "0.7": 23.72,
+     "0.8": 102.91,
+     "0.9": 250.92,
+     "1.0": 428.25,
+     "1.2": 755.04,
+     "1.5": 984.91,
+     "1.8": 1078.27
+    },
+    "covers_target": true
+   },
+   "corners": {
+    "slow": {
+     "name": "slow",
+     "corner": "ss",
+     "temp_c": 100,
+     "vdd_v": 1.62,
+     "judge": "tuning_range",
+     "f_mhz": 160.05420236784283,
+     "idd_ua": 32.69133703005134,
+     "checks": [
+      {
+       "name": "frequency",
+       "value": 160.05420236784283,
+       "op": "within",
+       "limit": [
+        242.5,
+        257.5
+       ],
+       "unit": "MHz",
+       "met": false
+      }
+     ],
+     "values_met": false,
+     "met": true,
+     "curve_mhz": {
+      "0.6": 3.49,
+      "0.7": 20.03,
+      "0.8": 72.41,
+      "0.9": 160.05,
+      "1.0": 262.24,
+      "1.2": 435.97,
+      "1.5": 554.9,
+      "1.8": 612.03
+     },
+     "covers_target": true
+    },
+    "fast": {
+     "name": "fast",
+     "corner": "ff",
+     "temp_c": -40,
+     "vdd_v": 1.98,
+     "judge": "tuning_range",
+     "f_mhz": 371.1141429804223,
+     "idd_ua": 87.35024063554093,
+     "checks": [
+      {
+       "name": "frequency",
+       "value": 371.1141429804223,
+       "op": "within",
+       "limit": [
+        242.5,
+        257.5
+       ],
+       "unit": "MHz",
+       "met": false
+      }
+     ],
+     "values_met": false,
+     "met": true,
+     "curve_mhz": {
+      "0.6": 2.77,
+      "0.7": 26.5,
+      "0.8": 138.33,
+      "0.9": 371.11,
+      "1.0": 660.6,
+      "1.2": 1217.92,
+      "1.5": 1690.42,
+      "1.8": 1853.95
+     },
+     "covers_target": true
+    }
+   },
+   "met": true
+  }
+ ],
+ "final_round": 2,
+ "params": {
+  "stages": 5,
+  "wn": 1.0,
+  "wp": 2.5,
+  "ls": 0.285,
+  "li": 0.15,
+  "wbn": 1.0,
+  "wbp": 2.5
+ },
+ "stopped": null,
+ "verdict": "pass",
+ "reason": "every target, judged corner and check is met",
+ "start": "2026-12-25T08:39:10+0000",
+ "end": "2026-12-25T08:50:28+0000",
+ "runtime_s": 678
+}

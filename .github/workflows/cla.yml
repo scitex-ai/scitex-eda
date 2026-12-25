@@ -1,0 +1,27 @@
+name: CLA Assistant
+
+# Pinned to a reviewed commit. One named secret, never `secrets: inherit`:
+# these triggers can be started by anybody with a GitHub account.
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  call:
+    uses: scitex-ai/.github/.github/workflows/cla.yml@f5d19f5b7424fcf985137bb6acff54f5d0e11749  # main@2026-08-05
+    with:
+      runs_on: '["ubuntu-latest"]'
+    secrets:
+      GH_PERSONAL_ACCESS_TOKEN: ${{ secrets.GH_PERSONAL_ACCESS_TOKEN }}

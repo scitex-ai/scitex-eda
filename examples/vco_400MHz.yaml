@@ -1,0 +1,16 @@
+schema: scitex-eda/requirements/v1
+name: vco_400MHz
+circuit: ring_vco
+pdk: sky130A
+targets:
+  f_mhz: 400
+  f_tol: 0.03
+conditions:            # the standard condition; printed with every verdict
+  vctl_v: 0.9
+  load_ff: 5
+  corner: tt
+  temp_c: 27
+  vdd_v: 1.8
+corners:               # judge: target | tuning_range | report
+  - {name: slow, corner: ss, temp_c: 100, vdd_v: 1.62, judge: tuning_range}
+  - {name: fast, corner: ff, temp_c: -40, vdd_v: 1.98, judge: tuning_range}

@@ -1,0 +1,7 @@
+style drc(full)
+bbox -70 -337 2826 1370
+RULE Metal1 minimum area < 0.083um^2 (met1.6) : 1
+   2662 224 2682 284
+RULE Metal1 width < 0.14um (met1.1) : 1
+   2682 224 2690 284
+TOTAL_ERRORS 2
