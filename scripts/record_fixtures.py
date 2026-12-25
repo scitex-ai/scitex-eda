@@ -2,7 +2,8 @@
 
     python scripts/record_fixtures.py RUN_DIR tests/scitex_eda/fixtures/recorded/NAME
 
-Only installation paths and the user name are replaced. Numbers and wording stay as written.
+Installation paths are replaced, and the rule descriptions in the KLayout reports are removed, because
+they are text of the rule deck. Everything else stays as written.
 """
 
 import json
@@ -15,8 +16,11 @@ NETLISTS = ("sch", "lvs", "pex", "conly")
 PATH = re.compile(r"(?:/[\w.+-]+){2,}/(?=[\w.+-]+)")
 
 
+RULE_TEXT = re.compile(r"<description>.*?</description>", re.S)  # copied from the GPLv3 rule deck
+
+
 def neutral(text: str) -> str:
-    return PATH.sub("/path/to/", text)
+    return RULE_TEXT.sub("<description/>", PATH.sub("/path/to/", text))
 
 
 def copy(src: Path, dst: Path) -> None:
