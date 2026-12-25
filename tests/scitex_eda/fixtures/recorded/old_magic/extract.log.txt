@@ -1,0 +1,52 @@
+
+Magic 8.3 revision 678 - Compiled on Mon Aug 24 01:56:40 UTC 2026.
+Starting magic under Tcl interpreter
+Using the terminal as the console.
+Using NULL graphics device.
+Processing system .magicrc file
+Switching to WIRING tool.
+Switching to NETLIST tool.
+Switching to PICK tool.
+Switching to BOX tool.
+Sourcing design .magicrc for technology sky130A ...
+2 Magic internal units = 1 Lambda
+Input style sky130(): scaleFactor=2, multiplier=2
+The following types are not handled by extraction and will be treated as non-electrical types:
+    ubm 
+Scaled tech values by 2 / 1 to match internal grid scaling
+Loading sky130A Device Generator Menu ...
+Loading "x.tcl" from command line.
+Warning: Calma reading is not undoable!  I hope that's OK.
+Library written using GDS-II Release 3.0
+Library name: vco
+Reading "vco".
+Warning:  Extract option "do unique" disabled because "extract unique" was run.
+Processing vco
+Couldn't find def corresponding to box
+Extracting vco into vco.ext:
+Processing cell vco for resistance extraction.
+Extracting a_74_474#
+Extracting a_476_311#
+Extracting a_572_0#
+Extracting a_988_0#
+Extracting a_1404_0#
+Extracting a_1820_0#
+Extracting a_2514_0#
+Extracting a_486_500#
+Extracting a_902_500#
+Extracting a_1318_500#
+Extracting a_1734_500#
+Extracting a_2150_500#
+Extracting a_486_0#
+Extracting a_902_0#
+Extracting a_1318_0#
+Extracting a_1734_0#
+Extracting a_2150_0#
+Extracting vss
+Extracting vdd
+Extracting out
+Extracting vctl
+Total Nets: 21
+Nets extracted: 21 (1.000000)
+Nets output: 21 (1.000000)
+exttospice finished.

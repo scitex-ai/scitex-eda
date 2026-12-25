@@ -1,0 +1,21 @@
+schema: scitex-eda/requirements/v1
+name: tx_400mV
+circuit: tx_driver
+pdk: sky130A
+targets:
+  rate_gbps: 1.0
+  swing_mv: 400
+  swing_tol: 0.1
+  eye_height_min_mv: 640
+  eye_width_min_ui: 0.85
+conditions:
+  load_ohm_to_vdd: 50
+  load_pf: 1.0
+  in_rise_ps: 50
+  iref_ua: 375
+  corner: tt
+  temp_c: 27
+  vdd_v: 1.8
+corners:
+  - {name: slow, corner: ss, temp_c: 100, vdd_v: 1.62, judge: report}
+  - {name: fast, corner: ff, temp_c: -40, vdd_v: 1.98, judge: report}

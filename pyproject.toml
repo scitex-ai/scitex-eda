@@ -1,0 +1,115 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "scitex-eda"
+version = "0.1.0"
+description = "From a frozen requirement to a checked analog layout with open-source EDA tools: sizing, layout, DRC, LVS, extraction and an independent test bench"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Yusuke Watanabe", email = "ywatanabe@scitex.ai" },
+]
+keywords = [
+    "eda",
+    "analog",
+    "mixed-signal",
+    "layout",
+    "sky130",
+    "ngspice",
+    "magic",
+    "klayout",
+    "scitex",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+]
+dependencies = [
+    "click>=8.0",
+    "numpy>=2.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build>=1.2",
+    "pytest-cov>=4.0",
+    "pytest>=7.0",
+    "ruff",
+]
+docs = [
+    "sphinx>=7.0",
+    "sphinx-rtd-theme>=2.0",
+    "myst-parser>=2.0",
+    "sphinx-copybutton>=0.5",
+    "sphinx-autodoc-typehints>=1.25",
+]
+all = [
+    "scitex-eda[dev]",
+    "scitex-eda[docs]",
+]
+
+[project.urls]
+Homepage = "https://github.com/scitex-ai/scitex-eda"
+Repository = "https://github.com/scitex-ai/scitex-eda"
+Issues = "https://github.com/scitex-ai/scitex-eda/issues"
+Documentation = "https://scitex-eda.readthedocs.io"
+
+[project.scripts]
+scitex-eda = "scitex_eda._cli:main"
+
+[project.entry-points."scitex_dev.skills"]
+scitex-eda = "scitex_eda"
+
+[project.entry-points."scitex_dev.docs"]
+scitex-eda = "scitex_eda"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/scitex_eda"]
+artifacts = ["src/scitex_eda/_sphinx_html/**"]  # built by the release workflow
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/examples",
+    "/docs",
+    "/README.md",
+    "/LICENSE",
+    "/CLA.md",
+    "/CONTRIBUTING.md",
+    "/CHANGELOG.md",
+    "/THIRD_PARTY.md",
+    "/AGENTS.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+markers = ["eda: needs the EDA programs and the PDK"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = ["E501", "E741"]
+
+[tool.coverage.run]
+source = ["scitex_eda"]
+omit = ["*/tests/*"]
+
+[tool.scitex_dev]
+mcp_parity_exempt = true

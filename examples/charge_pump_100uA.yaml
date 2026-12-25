@@ -1,0 +1,20 @@
+schema: scitex-eda/requirements/v1
+name: charge_pump_100uA
+circuit: charge_pump
+pdk: sky130A
+targets:
+  i_ua: 100
+  i_tol: 0.1
+  v_lo_v: 0.4
+  v_hi_v: 1.4
+  mismatch_max: 0.05
+conditions:
+  pulse_ns: 2.0
+  period_ns: 20.0
+  iref_ua: 100
+  corner: tt
+  temp_c: 27
+  vdd_v: 1.8
+corners:
+  - {name: slow, corner: ss, temp_c: 100, vdd_v: 1.62, judge: report}
+  - {name: fast, corner: ff, temp_c: -40, vdd_v: 1.98, judge: report}

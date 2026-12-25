@@ -1,0 +1,13 @@
+# Words of chip design that the general dictionary does not know.
+nouns:
+  - pdk        # process design kit
+  - pex        # parasitic extraction
+  - toolchain
+transitive_verbs: []
+verb_exceptions:
+  - freeze   # why: writes the requirements with their SHA-256; mirrors the Python API freeze_requirements
+  - execute  # why: runs a whole design flow
+  - plant    # why: "planted fault" is the term of the method
+  - verify   # why: mirrors the Python API verify_result
+  - check    # why: mirrors the Python API check_toolchain
+  - compare  # why: mirrors the Python API compare_extractions
