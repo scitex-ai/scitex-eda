@@ -8,6 +8,8 @@
   Results of earlier versions still verify; their table shows "not run" for this check.
 - A layout file counts as written when it holds shapes, not when it is larger than 1000
   bytes. Very small cells were refused before.
+- `skills get` accepts a page name without `.md`, and names `skills list` when there is no
+  such page.
 
 ## [0.1.1] - 2026-12-25
 

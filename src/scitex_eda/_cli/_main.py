@@ -391,15 +391,17 @@ def skills_list(as_json):
 @click.argument("name")
 @json_option
 def skills_get(name, as_json):
-    """Print one page.
+    """Print one page. The ending .md may be left out.
 
     \b
     Example:
-      scitex-eda skills get SKILL.md
+      scitex-eda skills get SKILL
     """
+    if not name.endswith(".md"):
+        name += ".md"
     p = (SKILLS_DIR / name).resolve()
     if p.parent != SKILLS_DIR.resolve() or not p.is_file():
-        raise click.ClickException(f"no such skill page: {name}")
+        raise click.ClickException(f"no such skill page: {name} (see: scitex-eda skills list)")
     text = p.read_text(encoding="utf-8")
     _show(dict(name=name, text=text), text, as_json)
 
