@@ -44,7 +44,7 @@ Everything below is for circuit designers.
 |---|---------|----------|
 | 1 | **Targets move** while a design is being tuned. | **Frozen requirement**: its SHA-256 stands in every result. |
 | 2 | **The designer is also the judge.** | **Separate test bench**: it imports no design code and gets only the extracted netlist and the requirement. Simulator and models are the same. |
-| 3 | **A checker that finds nothing** may be a checker that did not run. | **Planted faults**: every run that reaches layout draws four errors on purpose and fails if one is not found. |
+| 3 | **A checker that finds nothing** may be a checker that did not run. | **Planted faults**: every run that reaches layout draws five errors on purpose and fails if one is not found. |
 | 4 | **"It passed"** hides the conditions. | **Conditions and corners** are printed with every verdict. |
 
 ## Results

@@ -36,6 +36,8 @@ tags: [scitex-eda-limitations]
   design and takes a larger one. Wider wires may be better and were not tried.
 - **Mismatch** is simulated for the slicer offset only, with 40 draws. That gives
   sigma to about 11 %.
+- **Antenna check**: each cell alone, with Magic only. The wires added around the cell later
+  are not known, so the finished chip needs its own check. Metal density is not checked.
 - **Not simulated**: noise, jitter from noise, supply noise, ageing,
   electromigration.
 - **Fitted constants** are used for sizing only, never for a verdict:

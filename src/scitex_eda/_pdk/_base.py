@@ -24,6 +24,7 @@ class Pdk:
     corners: tuple[str, ...]
     l_min: float  # shortest gate, um
     avt_mv_um: float  # offset voltage coefficient used for sizing only
+    antenna_fault: tuple[str, ...]  # Magic commands: one gate with far too much metal on it
     layouts: dict[str, ModuleType] = field(default_factory=dict)
     fast_models: object = None  # corner -> model lines, or None
 

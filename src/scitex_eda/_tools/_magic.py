@@ -29,6 +29,21 @@ foreach {{why boxes}} [drc listall why] {{ puts $f "RULE $why : [llength $boxes]
 puts $f "TOTAL_ERRORS $n"
 close $f"""
 
+ANTENNA_TCL = """drc off
+gds read {name}.gds
+load {name}
+select top cell
+expand
+extract do local
+extract no all
+extract all
+feedback clear
+antennacheck
+set f [open ../antenna_magic.rpt w]
+puts $f "bbox [box values]"
+puts $f "ANTENNA_MARKERS [feedback count]"
+close $f"""
+
 LVS_TCL = """drc off
 gds read {name}.gds
 load {name}
@@ -93,6 +108,11 @@ def magic(tc, pdk, d: Path, name: str, tcl: str) -> str:
     return log
 
 
+def has_shapes(gds: Path) -> bool:
+    """True when the GDS file has at least one polygon (record BOUNDARY, 4 bytes long)."""
+    return gds.exists() and b"\x00\x04\x08\x00" in gds.read_bytes()
+
+
 def write_gds(tc, pdk, d: Path, name: str, commands: list[str]) -> None:
     """Draw the cell from paint commands and write GDS. Stale files are removed first."""
     for ext in ("gds", "mag", "ext", "res.ext"):
@@ -100,7 +120,7 @@ def write_gds(tc, pdk, d: Path, name: str, commands: list[str]) -> None:
     body = [f"load {name}", "drc off", *commands, f"save {name}", f"gds write {name}.gds"]
     magic(tc, pdk, d, "1_layout", "\n".join(body))
     gds = d / f"{name}.gds"
-    if not gds.exists() or gds.stat().st_size < 1000:
+    if not has_shapes(gds):
         raise RuntimeError(f"{gds} was not written")
 
 
@@ -121,6 +141,26 @@ def drc(tc, pdk, d: Path, name: str) -> dict:
     return read_drc(report)
 
 
+def read_antenna(report: Path) -> dict:
+    """Number of markers from antenna_magic.rpt; None when the check did not finish."""
+    m = re.search(r"ANTENNA_MARKERS (\d+)", report.read_text()) if report.exists() else None
+    return dict(count=int(m[1]) if m else None)
+
+
+def antenna(tc, pdk, d: Path, name: str) -> dict:
+    """Wire area against gate area, layer by layer. Wires outside the cell are not known here.
+
+    Magic also returns quietly when it did not check anything, so its last line is required.
+    """
+    report = d / "antenna_magic.rpt"
+    report.unlink(missing_ok=True)
+    s = _copy_gds(d, name, "antenna")
+    log = magic(tc, pdk, s, "2_antenna", ANTENNA_TCL.format(name=name))
+    if "antennacheck finished" not in log:
+        report.unlink(missing_ok=True)
+    return read_antenna(report)
+
+
 def extract_devices(tc, pdk, d: Path, name: str) -> Path:
     """Netlist of the drawn devices for LVS."""
     out = d / f"{name}_lvs.spice"
@@ -129,11 +169,16 @@ def extract_devices(tc, pdk, d: Path, name: str) -> Path:
     return out
 
 
-def _extract_in(tc, pdk, d: Path, name: str, sub: str, tcl: str, out: str) -> Path:
-    (d / out).unlink(missing_ok=True)
+def _copy_gds(d: Path, name: str, sub: str) -> Path:
     s = d / sub
     s.mkdir(exist_ok=True)
     shutil.copyfile(d / f"{name}.gds", s / f"{name}.gds")
+    return s
+
+
+def _extract_in(tc, pdk, d: Path, name: str, sub: str, tcl: str, out: str) -> Path:
+    (d / out).unlink(missing_ok=True)
+    s = _copy_gds(d, name, sub)
     magic(tc, pdk, s, "4_pex", tcl.format(name=name))
     return d / out
 
