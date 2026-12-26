@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from scitex_eda import load_result, render_table, verify_result
+from scitex_eda._physical import judge_faults
 from scitex_eda._result import ResultError, describe, judge
 
 RECORDED_VCO = Path(__file__).parent / "fixtures" / "recorded" / "vco_250MHz"
@@ -181,3 +182,14 @@ def test_text_says_whether_the_target_is_inside_the_tuning_range(inside, words):
     line = next(x for x in describe(r).splitlines() if "(slow, tuning_range)" in x)
     # Assert
     assert words in line and "160.1 MHz at the standard control voltage" in line
+
+
+@pytest.mark.parametrize("markers, found", [(6, True), (0, False), (None, False)])
+def test_planted_antenna_fault_has_to_be_found(markers, found):
+    # Arrange
+    faults = json.loads((RECORDED_VCO / "result.json").read_text())["checks"]["planted_faults"]
+    faults["antenna"] = dict(magic=markers)
+    # Act
+    ok = judge_faults(faults)
+    # Assert
+    assert ok is found

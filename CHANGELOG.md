@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+- Antenna check with Magic on every layout: metal that collects charge while the chip is
+  made can destroy a gate. It covers the cell alone, not the wires added around it later.
+- A fifth planted fault, a gate with far too much metal, proves that the check ran.
+  Results of earlier versions still verify; their table shows "not run" for this check.
+- A layout file counts as written when it holds shapes, not when it is larger than 1000
+  bytes. Very small cells were refused before.
+
 ## [0.1.1] - 2026-12-25
 
 - Oscillators: the tuning range of a corner stops at the supply of that corner. Before,

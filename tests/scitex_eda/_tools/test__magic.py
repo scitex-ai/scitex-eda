@@ -1,7 +1,7 @@
 import pytest
 
 from scitex_eda._tools._config import ToolchainError
-from scitex_eda._tools._magic import check_log, read_drc
+from scitex_eda._tools._magic import check_log, has_shapes, read_antenna, read_drc
 
 MINIMUM = (8, 3, 720)
 
@@ -65,3 +65,33 @@ def test_missing_report_is_not_a_clean_one(tmp_path):
     r = read_drc(tmp_path / "none.rpt")
     # Assert
     assert r["count"] is None
+
+
+def test_antenna_markers_are_counted(tmp_path):
+    # Arrange
+    report = tmp_path / "antenna_magic.rpt"
+    report.write_text("bbox 0 0 1 1\nANTENNA_MARKERS 6\n")
+    # Act
+    r = read_antenna(report)
+    # Assert
+    assert r == dict(count=6)
+
+
+def test_missing_antenna_report_is_not_a_clean_one(tmp_path):
+    # Arrange
+    # Act
+    r = read_antenna(tmp_path / "none.rpt")
+    # Assert
+    assert r["count"] is None
+
+
+@pytest.mark.parametrize(
+    "name, found", [("small.gds", True), ("empty.gds", False), ("none.gds", False)]
+)
+def test_layout_file_needs_shapes_not_size(recorded, name, found):
+    # Arrange
+    gds = recorded / "gds" / name
+    # Act
+    ok = has_shapes(gds)
+    # Assert
+    assert ok is found
