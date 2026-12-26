@@ -68,6 +68,15 @@ def test_skills_get_refuses_a_path_outside():
     assert r.exit_code == 1
 
 
+def test_skills_get_accepts_a_name_without_the_ending():
+    # Arrange
+    full = _run("skills", "get", "SKILL.md")
+    # Act
+    r = _run("skills", "get", "SKILL")
+    # Assert
+    assert r.exit_code == 0 and r.output == full.output
+
+
 @pytest.mark.parametrize("args", [("circuit", "show", "nope"), ("pdk", "show", "nope")])
 def test_unknown_names_give_a_clear_line(args):
     # Arrange

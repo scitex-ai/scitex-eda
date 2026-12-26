@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- `skills get` accepts a page name without `.md`, and names `skills list` when there is no
+  such page.
+
 ## [0.1.1] - 2026-12-25
 
 - Oscillators: the tuning range of a corner stops at the supply of that corner. Before,
