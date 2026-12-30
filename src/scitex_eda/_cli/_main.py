@@ -200,7 +200,8 @@ def fault():
     "--run-dir", required=True, type=click.Path(file_okay=False), help="New or empty folder."
 )
 def fault_plant(lock, run_dir):
-    """Test the checkers: a thin wire, an open, a short and a wrong width must all be found.
+    """Test the checkers: a thin wire, an open, a short, a wrong width and an
+    antenna error must all be found.
 
     \b
     Example:
@@ -301,6 +302,8 @@ def circuit_show(name, as_json):
     """
     c = get_circuit(name)
     data = dict(name=c.name, targets=c.targets, conditions=c.conditions, start=c.start)
+    if c.optional_targets:
+        data["optional_targets"] = c.optional_targets
     _show(data, yaml.safe_dump(data, sort_keys=False).rstrip(), as_json)
 
 

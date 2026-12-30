@@ -13,6 +13,8 @@ from ._devices import m
 from ._grid import quick_corner, size_on_grid
 
 LEGS = ("r", "m", "o", "b")
+MIN_DRAWS = 20  # fewer random draws say too little about a share
+SHARES = ("i_tol", "mismatch_max", "pulse_charge_max", "mismatch_yield_min")
 WIDE_UM = 2.8  # stays below 3 um, where metal 2 needs more spacing
 
 
@@ -141,6 +143,40 @@ def learn(ctx, guard, h):
     return dict(new, mismatch=guard.get("mismatch", 1) * step)
 
 
+def verify(ctx, d, net, guard):
+    """Random device mismatch of the extracted netlist, only when the requirements ask for it."""
+    if "mismatch_yield_min" not in ctx.targets:
+        return dict(checks=[]), guard
+    d.mkdir(parents=True, exist_ok=True)
+    values = _bench.measure_random(
+        ctx.sim, d, net, ctx.targets, ctx.conditions, ctx.point,
+        runs=ctx.search.get("mismatch_runs", 40), jobs=ctx.jobs,
+    )  # fmt: skip
+    return values, guard
+
+
+def problems(data):
+    """Values with which the bench would judge nothing, or something else than asked."""
+    t, cond, p = data["targets"], data["conditions"], []
+    for k in SHARES:
+        if t.get(k, 0) > 1:
+            p.append(f"targets: {k!r} is a share and must be at most 1 (0.1 = 10 %)")
+    judged = [cond, *(c for c in data["corners"] if c["judge"] == "target")]
+    vdd = min(c["vdd_v"] for c in judged)
+    if not 0 <= t["v_lo_v"] < t["v_hi_v"] <= vdd:
+        p.append(
+            f"targets: the range needs 0 <= v_lo_v < v_hi_v <= {vdd:g} V, the lowest judged supply"
+        )
+    if not 0 < cond["pulse_ns"] < cond["period_ns"] - 0.1:
+        p.append("conditions: 'pulse_ns' with its edges (0.1 ns) must fit into 'period_ns'")
+    if "mismatch_yield_min" in t:
+        if data.get("search", {}).get("mismatch_runs", 40) < MIN_DRAWS:
+            p.append(f"search: 'mismatch_yield_min' needs mismatch_runs of at least {MIN_DRAWS}")
+        if cond["corner"] != "tt":
+            p.append("targets: 'mismatch_yield_min' can be judged at the standard corner tt only")
+    return p
+
+
 CIRCUIT = Circuit(
     name="charge_pump",
     layout="mos_rows",
@@ -151,6 +187,12 @@ CIRCUIT = Circuit(
         v_hi_v="upper end of the output range",
         mismatch_max="largest relative difference of UP and DOWN current",
     ),
+    optional_targets=dict(
+        startup_us="longest time from the end of the supply and reference ramps to steady currents",
+        pulse_charge_max="largest charge left when UP and DOWN pulse together, as part of one pulse",
+        mismatch_yield_min="smallest share of random device draws within mismatch_max",
+    ),
+    problems=problems,
     conditions=dict(
         pulse_ns="pulse width of the charge test",
         period_ns="pulse period of the charge test",
@@ -181,4 +223,5 @@ CIRCUIT = Circuit(
     size=size,
     learn=learn,
     bench=_bench.bench,
+    verify=verify,
 )

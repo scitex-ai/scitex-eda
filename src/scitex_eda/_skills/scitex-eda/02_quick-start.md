@@ -47,5 +47,16 @@ Two more tables are optional. `start:` sets the sizes the search begins with; `c
 show NAME` prints their keys and defaults. `search: {max_rounds: 8}` changes the number
 of rounds (default 5).
 
+The charge pump has three optional targets. `startup_us` and `pulse_charge_max` are judged at
+the standard condition and at every corner with `judge: target`. `mismatch_yield_min` is judged
+at the standard condition only, and its corner must be `tt`: the models of random differences
+exist for the typical process. Without a target `result show` prints "not checked".
+
+| Optional target | Meaning |
+|---|---|
+| `startup_us: 5` | supply and reference rise from zero in six ways; both currents must be within 20 % of their target at most 5 µs after the last ramp has ended |
+| `pulse_charge_max: 0.1` | UP and DOWN pulse together for `pulse_ns`; at most 10 % of the charge of one pulse may be left, at 0.9 V and at both ends of the output range |
+| `mismatch_yield_min: 0.9` | at least 90 % of the randomly varied copies (40, or `search: {mismatch_runs: N}` with N from 20) stay within `mismatch_max` over the output range; the size of the current is not judged there |
+
 The layout is `runs/vco-1/round<N>/ring_vco.gds`. For another frequency, write a
 new file with a new name and run again. Nothing is drawn by hand.

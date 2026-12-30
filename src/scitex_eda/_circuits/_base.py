@@ -9,12 +9,14 @@ from dataclasses import dataclass, field
 @dataclass(frozen=True)
 class Circuit:
     """One circuit type. The keys of targets, conditions and start are checked exactly.
+    An optional target is judged when the requirements name it. Otherwise the result says it was not checked.
 
     topology(params, l_min)        -> device description for the layout generator
     size(ctx, folder, guard)       -> (params or None, guard, table of tries)
     learn(ctx, guard, round)       -> stricter guard after a miss, from the extracted layout
     bench(sim, d, tag, netlist, targets, conditions, point) -> values and "checks"
     verify(ctx, folder, netlist, guard) -> (values with "checks", guard) after the bench passed
+    problems(requirements) -> texts, for values the bench could not judge in a meaningful way
     sweep(sim, d, tag, netlist, targets, conditions, point, vctl, jobs) -> tuning curve
     """
 
@@ -29,6 +31,8 @@ class Circuit:
     bench: Callable
     verify: Callable | None = None
     sweep: Callable | None = None
+    optional_targets: dict[str, str] = field(default_factory=dict)
+    problems: Callable | None = None
 
 
 @dataclass

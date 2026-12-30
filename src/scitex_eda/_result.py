@@ -100,6 +100,18 @@ def _corner(x) -> str:
     return text
 
 
+def _drawn(r) -> str:
+    v = r.get("verify") or {}
+    if not v.get("checks"):
+        return ""
+    met = "met" if all(c["met"] for c in v["checks"]) else "MISSED"
+    return f"{_values(v['checks'])} in {v['runs']} draws, {met}"
+
+
+def _skipped(r) -> str:
+    return "; ".join((r.get("after_layout") or {}).get("not_checked") or [])
+
+
 def describe(r: dict) -> str:
     """The verdict in one block. It always names the conditions and every corner."""
     text = [f"{r['name']} ({r['circuit']}, {r['pdk']}): {r['verdict'].upper()}, {r['reason']}"]
@@ -107,12 +119,16 @@ def describe(r: dict) -> str:
     text.append(f"  at {_point(r['conditions'])}: {after}")
     for n, x in r["corners"].items():
         text.append(f"  at {_point(x)} ({n}, {x['judge']}): {_corner(x)}")
+    if _drawn(r):
+        text.append(f"  random device mismatch, standard condition only: {_drawn(r)}")
+    if _skipped(r):
+        text.append(f"  not checked: {_skipped(r)}")
     return "\n".join(text)
 
 
 COLUMNS = (
     "Circuit", "DRC Magic / KLayout", "Antenna", "LVS", "C with / without R (fF)", "Before layout",
-    "After layout", "Corners", "Planted faults", "Rounds", "Verdict",
+    "After layout", "Random mismatch", "Corners", "Planted faults", "Rounds", "Not checked", "Verdict",
 )  # fmt: skip
 
 
@@ -135,9 +151,11 @@ def render_table(run_dirs, fmt: str = "markdown") -> str:
                 f"{pex.get('with_r_ff', '-')} / {pex.get('without_r_ff', '-')}",
                 _values(r["before_layout"]["checks"]) if r.get("before_layout") else "-",
                 _values(r["after_layout"]["checks"]) if r.get("after_layout") else "-",
+                _drawn(r) or "-",
                 corners,
                 "all found" if planted.get("ok") else "NOT all found" if planted else "not run",
                 str(len(r["rounds"])),
+                _skipped(r) or "-",
                 f"{r['verdict']} at {_point(r['conditions'])}",
             ]
         )

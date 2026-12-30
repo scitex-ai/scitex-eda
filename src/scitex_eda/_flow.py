@@ -73,7 +73,8 @@ def _bench(ctx, d, tag, net, point):
     except Exception as e:  # noqa: BLE001  the reason is kept in the result
         ctx.log("  bench", tag, "failed:", repr(e)[:200])
         blank = dict(name="bench", value=None, op=">=", limit=0, unit="", met=False)
-        return dict(error=repr(e)[:300], checks=[blank])
+        left_out = ["every target (the bench did not finish)"]
+        return dict(error=repr(e)[:300], checks=[blank], not_checked=left_out)
 
 
 def _run_corners(ctx, d, net) -> dict:
@@ -135,6 +136,10 @@ def _run_round(ctx, d, guard, limit):
         h["verify"], guard = ctx.circuit.verify(ctx, d / "verify", net, guard)
         ctx.log("  verify:", _short(h["verify"]))
         good = _met(h["verify"])
+    elif ctx.circuit.verify and "error" not in h["after_layout"]:
+        left_out = h["after_layout"].setdefault("not_checked", [])
+        if not any(x.startswith("random device mismatch") for x in left_out):
+            left_out.append("random device mismatch (a target was missed before)")
     if good:
         h["corners"] = _run_corners(ctx, d, net)
         good = all(x["met"] for x in h["corners"].values() if x["judge"] != "report")
