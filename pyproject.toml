@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-eda"
-version = "0.2.0"
+version = "0.2.1"
 description = "Write down what a small circuit on a chip has to do; get a drawing of it and an honest test report. Analog layout with open-source EDA tools on SKY130"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -77,7 +77,7 @@ scitex-eda = "scitex_eda"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scitex_eda"]
-artifacts = ["src/scitex_eda/_sphinx_html/**"]  # built by the release workflow
+artifacts = ["src/scitex_eda/_sphinx_html/**"]  # only when built by hand
 
 [tool.hatch.build.targets.sdist]
 include = [

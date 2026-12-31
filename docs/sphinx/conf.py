@@ -16,7 +16,7 @@ try:
 
     release = _get_version("scitex-eda")
 except Exception:
-    release = "0.2.0"
+    release = "0.2.1"
 
 # -- General configuration ---------------------------------------------------
 
