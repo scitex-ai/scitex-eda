@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [0.2.0] - unreleased
+## [0.2.0] - 2026-12-31
 
 - Charge pump: optional target `startup_us`. The supply and the reference rise from zero in
   six ways, and both currents must be there in time. A pump can pass every other check and
