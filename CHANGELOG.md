@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+- First version on PyPI with the changes of 0.2.0, which was tagged but not uploaded. The
+  program itself is the same.
+- Releases are built on GitHub's own machines, and the files are inspected before the upload.
+  The built documentation is no longer inside the package; it is at scitex-eda.readthedocs.io.
+
 ## [0.2.0] - 2026-12-31
 
 - Charge pump: optional target `startup_us`. The supply and the reference rise from zero in
