@@ -34,8 +34,11 @@ tags: [scitex-eda-limitations]
   resistance (40 draws each). The two layout values use the same draws, so the
   increase from resistance is not chance; the first step may partly be. The flow rejects such a
   design and takes a larger one. Wider wires may be better and were not tried.
-- **Mismatch** is simulated for the slicer offset only, with 40 draws. That gives
-  sigma to about 11 %.
+- **Mismatch** is simulated for the slicer offset and, when the requirements name
+  `mismatch_yield_min`, for the charge pump's UP/DOWN difference (standard condition,
+  40 draws, a failed draw counts as outside). Both use the typical process, whatever corner the
+  slicer's standard condition names; the pump's target is refused at another corner. 40 draws give sigma to about 11 % and a
+  share to about 8 %. The pump's size is not chosen for it, so a miss may stay a miss.
 - **Antenna check**: each cell alone, with Magic only. The wires added around the cell later
   are not known, so the finished chip needs its own check. Metal density is not checked.
 - **Not simulated**: noise, jitter from noise, supply noise, ageing,
@@ -44,5 +47,9 @@ tags: [scitex-eda-limitations]
   `avt_mv_um = 5.0` and the latch weight in the slicer's sigma estimate, and its
   first delay margin of 0.93.
 - **Layout area** is not a target. Width and height are in `result.json`, not in `result show`.
+- **A missed start-up or pulse charge does not guide the sizing.** The flow reports the miss and
+  then only tightens the current mismatch, which may not help. Change the topology instead.
+- **Start-up** is tried without random differences between devices, so a pass is no proof for
+  every chip.
 - **Reference currents and clocks** are ideal sources in every bench.
 - **Magic 8.3.679 to 8.3.719** were not tested and are refused.

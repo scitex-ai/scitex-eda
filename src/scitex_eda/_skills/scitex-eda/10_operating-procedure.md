@@ -23,6 +23,10 @@ tags: [scitex-eda-operating-procedure]
 6. **On a miss**, read the `reason` and `run.log`, change the design, freeze
    under a new name and run again in a new folder.
 
+**Say what was not checked.** `result show` ends with a line "not checked" when an optional
+target is missing. Repeat it in your report. A charge pump can pass every other check and
+still never start when the power comes on.
+
 | You may change | You must never change |
 |---|---|
 | start sizes (`start:`), number of rounds (`search: max_rounds`) | a target, a tolerance or a check limit, to get a pass |

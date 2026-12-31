@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
+- Charge pump: optional target `startup_us`. The supply and the reference rise from zero in
+  six ways, and both currents must be there in time. A pump can pass every other check and
+  still stay off when the power comes on.
+- Charge pump: optional target `pulse_charge_max`. When UP and DOWN pulse together, no charge
+  should be left. The value at 0.9 V was reported before; it is now judged together with the
+  values at both ends of the output range. A pump can be balanced in the middle only.
+- Charge pump: optional target `mismatch_yield_min`. Real transistors differ a little from
+  each other by chance. 40 randomly varied copies are simulated, and the share that stays
+  within `mismatch_max` is judged. Standard condition only, and its corner must be `tt`.
+- Simulations that stopped early, and empty or non-finite data, are refused for the charge
+  pump and never judged as a complete run. A randomly varied copy that cannot be simulated
+  counts as outside.
+- Charge pump: both exact ends of the output range are judged, interpolated between 0.05 V
+  steps. Before, a range that did not fit the steps was judged at the steps inside it only.
+- Requirements are refused when a number is not finite. For the charge pump also when a share
+  is above 1 (`mismatch_max: 5` does not mean 5 %), when the output range is reversed or
+  leaves the supply, and when a pulse does not fit into its period.
+- `result show` prints the random mismatch and names what was not checked, as a table too.
+- The standard, high- and low-threshold 1.8 V transistors are counted in netlists. The last
+  two were skipped before.
+- The installation page gives every step from an empty Ubuntu 24.04.
+- Requirements files of earlier versions keep their meaning and their hash, apart from the
+  values named above.
 - Antenna check with Magic on every layout: metal that collects charge while the chip is
   made can destroy a gate. It covers the cell alone, not the wires added around it later.
 - A fifth planted fault, a gate with far too much metal, proves that the check ran.
