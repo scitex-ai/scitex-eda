@@ -45,7 +45,18 @@ class Simulator:
         run(cmd, s, f"{tag}.log", env=self.pdk.env(self.tc), timeout=timeout)
         if not dat.exists():
             raise RuntimeError(f"no simulation output, see {s / tag}.log")
-        return np.loadtxt(dat).T
+        return read_columns(dat)
+
+
+def read_columns(dat) -> np.ndarray:
+    """The columns of a data file. Empty, cut or non-finite data is refused: nothing may be judged on it."""
+    try:
+        x = np.loadtxt(dat, ndmin=2).T
+    except ValueError as e:
+        raise RuntimeError(f"unreadable simulation output {dat}: {e}") from e
+    if not x.size or not np.isfinite(x).all():
+        raise RuntimeError(f"empty or non-finite simulation output {dat}")
+    return x
 
 
 def read_ports(netfile, name) -> list[str]:

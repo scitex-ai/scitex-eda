@@ -100,6 +100,18 @@ def _corner(x) -> str:
     return text
 
 
+def _drawn(r) -> str:
+    v = r.get("verify") or {}
+    if not v.get("checks"):
+        return ""
+    met = "met" if all(c["met"] for c in v["checks"]) else "MISSED"
+    return f"{_values(v['checks'])} in {v['runs']} draws, {met}"
+
+
+def _skipped(r) -> str:
+    return "; ".join((r.get("after_layout") or {}).get("not_checked") or [])
+
+
 def describe(r: dict) -> str:
     """The verdict in one block. It always names the conditions and every corner."""
     text = [f"{r['name']} ({r['circuit']}, {r['pdk']}): {r['verdict'].upper()}, {r['reason']}"]
@@ -107,12 +119,16 @@ def describe(r: dict) -> str:
     text.append(f"  at {_point(r['conditions'])}: {after}")
     for n, x in r["corners"].items():
         text.append(f"  at {_point(x)} ({n}, {x['judge']}): {_corner(x)}")
+    if _drawn(r):
+        text.append(f"  random device mismatch, standard condition only: {_drawn(r)}")
+    if _skipped(r):
+        text.append(f"  not checked: {_skipped(r)}")
     return "\n".join(text)
 
 
 COLUMNS = (
-    "Circuit", "DRC Magic / KLayout", "LVS", "C with / without R (fF)", "Before layout",
-    "After layout", "Corners", "Planted faults", "Rounds", "Verdict",
+    "Circuit", "DRC Magic / KLayout", "Antenna", "LVS", "C with / without R (fF)", "Before layout",
+    "After layout", "Random mismatch", "Corners", "Planted faults", "Rounds", "Not checked", "Verdict",
 )  # fmt: skip
 
 
@@ -122,21 +138,24 @@ def render_table(run_dirs, fmt: str = "markdown") -> str:
     for d in run_dirs:
         r = load_result(d).data
         c = r["checks"]
-        drc, lvs, pex, planted = (
-            c.get(k) or {} for k in ("drc", "lvs", "pex_consistency", "planted_faults")
+        drc, antenna, lvs, pex, planted = (
+            c.get(k) or {} for k in ("drc", "antenna", "lvs", "pex_consistency", "planted_faults")
         )
         corners = "; ".join(f"{_point(x)}: {_corner(x)}" for x in r["corners"].values())
         rows.append(
             [
                 r["name"],
                 f"{drc.get('magic', '-')} / {drc.get('klayout', '-')}",
+                str(antenna.get("magic", "not run")),
                 "match" if lvs.get("ok") else "no match",
                 f"{pex.get('with_r_ff', '-')} / {pex.get('without_r_ff', '-')}",
                 _values(r["before_layout"]["checks"]) if r.get("before_layout") else "-",
                 _values(r["after_layout"]["checks"]) if r.get("after_layout") else "-",
+                _drawn(r) or "-",
                 corners,
                 "all found" if planted.get("ok") else "NOT all found" if planted else "not run",
                 str(len(r["rounds"])),
+                _skipped(r) or "-",
                 f"{r['verdict']} at {_point(r['conditions'])}",
             ]
         )
@@ -194,6 +213,10 @@ def _recheck(d: Path, name: str, checks: dict) -> list[str]:
         again = _klayout.read_drc(d / "drc_klayout.lyrdb", max(ran, 1))["count"]
         if again != checks["drc"]["klayout"]:
             p.append(f"KLayout report says {again} errors, result says {checks['drc']['klayout']}")
+    if checks.get("antenna"):
+        again = _magic.read_antenna(d / "antenna_magic.rpt")["count"]
+        if again != checks["antenna"]["magic"]:
+            p.append(f"antenna report says {again}, result says {checks['antenna']['magic']}")
     if checks.get("lvs") and _netgen.read_lvs(d / "lvs.rpt")["match"] != checks["lvs"]["ok"]:
         p.append("netgen report and result disagree")
     pex = checks.get("pex_consistency")
@@ -213,6 +236,10 @@ def _recheck_faults(d: Path, faults: dict) -> list[str]:
             p.append(f"planted fault {kind}: netgen report says match")
     if _magic.read_drc(d / "narrow/drc_magic.rpt")["count"] != faults["narrow"]["magic"]:
         p.append("planted fault narrow: Magic report and result disagree")
+    if "antenna" in faults:
+        again = _magic.read_antenna(d / "antenna/antenna_magic.rpt")["count"]
+        if again != faults["antenna"]["magic"]:
+            p.append("planted fault antenna: Magic report and result disagree")
     if judge_faults(faults) != faults["ok"]:
         p.append("planted faults: stored judgement is wrong")
     return p

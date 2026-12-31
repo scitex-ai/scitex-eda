@@ -44,7 +44,7 @@ Everything below is for circuit designers.
 |---|---------|----------|
 | 1 | **Targets move** while a design is being tuned. | **Frozen requirement**: its SHA-256 stands in every result. |
 | 2 | **The designer is also the judge.** | **Separate test bench**: it imports no design code and gets only the extracted netlist and the requirement. Simulator and models are the same. |
-| 3 | **A checker that finds nothing** may be a checker that did not run. | **Planted faults**: every run that reaches layout draws four errors on purpose and fails if one is not found. |
+| 3 | **A checker that finds nothing** may be a checker that did not run. | **Planted faults**: every run that reaches layout draws five errors on purpose and fails if one is not found. |
 | 4 | **"It passed"** hides the conditions. | **Conditions and corners** are printed with every verdict. |
 
 ## Results
@@ -74,11 +74,12 @@ Every number comes from the layout after extraction. It is simulation, not silic
 
 - **Verdict**: the first group is judged at the standard condition only, the second
   at all three. "Missed" marks a value outside the target. "Pass" also needs clean
-  DRC and LVS and all four planted faults found.
+  DRC and LVS and all planted faults found.
 - **Oscillators**: the frequency is at 0.9 V control voltage. At the corners the
   target has to lie inside the tuning range (0.6 V up to the supply).
 - **Charge pumps**: largest difference of up and down current from 0.4 to 1.4 V
-  output. Random mismatch is not simulated.
+  output. These examples set no target for start-up, short pulses or random
+  mismatch, so those three were not checked.
 - **Slicers and drivers**: 1 Gb/s. Offset is measured in 0.5 mV steps, its sigma
   from 40 random draws at the standard condition.
 

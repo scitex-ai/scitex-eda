@@ -39,6 +39,22 @@ def _fast_models(pdk, tc, corner):
     return "\n".join(head + [f'.include "{f}"' for f in files])
 
 
+# One transistor whose gate is tied to 150 um x 150 um of metal 1 and to no diffusion.
+ANTENNA_FAULT = tuple(
+    line
+    for box, layer in (
+        ("0um 0um 1um 0.42um", "ndiff"),
+        ("0.4um -0.6um 0.55um 0.6um", "poly"),
+        ("0.4um 0um 0.55um 0.42um", "nfet"),
+        ("0.3um 0.6um 0.65um 0.95um", "poly"),
+        ("0.39um 0.69um 0.56um 0.86um", "pc"),
+        ("0.3um 0.6um 0.65um 0.95um", "li"),
+        ("0.39um 0.69um 0.56um 0.86um", "viali"),
+        ("0.2um 0.6um 150um 150um", "m1"),
+    )
+    for line in (f"box {box}", f"paint {layer}")
+)
+
 SKY130A = Pdk(
     name="sky130A",
     # 8.3.678 gave wrong extracted capacitances with this PDK; 8.3.720 passes the cross-check.
@@ -50,10 +66,11 @@ SKY130A = Pdk(
     klayout_min_rules=50,
     klayout_switches=dict(feol="true", beol="true", offgrid="true"),
     model_lib_path="libs.tech/ngspice/sky130.lib.spice",
-    fet=re.compile(r"X.*fet_01v8\b"),
+    fet=re.compile(r"X.*fet_01v8(?:_[a-z]+)?\b"),
     corners=("tt", "ss", "ff", "sf", "fs"),
     l_min=0.15,
     avt_mv_um=5.0,  # fitted by hand to 5 sizes of a mismatch scan and 2 layouts
+    antenna_fault=ANTENNA_FAULT,
     layouts=dict(mos_rows=_mos_rows, ring=_ring),
     fast_models=_fast_models,
 )

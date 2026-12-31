@@ -26,9 +26,14 @@ NAMES = {
 }
 
 
+OPTIONAL = ("pulse charge", "start-up", "mismatch yield")  # judged only when a file asks for them
+
+
 def cell(checks) -> str:
+    """The first two values, every optional one, and every miss."""
     text = []
-    for c in [c for c in checks if c["name"] != "bit errors" or c["value"]][:2]:
+    rows = [c for c in checks if c["name"] != "bit errors" or c["value"]]
+    for c in [c for i, c in enumerate(rows) if i < 2 or c["name"] in OPTIONAL or not c["met"]]:
         value = "-" if c["value"] is None else f"{c['value']:.4g} {c['unit']}"
         text.append(value if c["met"] else f"**{value} (missed)**")
     return ", ".join(text)
@@ -48,8 +53,10 @@ def corner(x) -> str:
 
 def sigma(r) -> str:
     v = r.get("verify")
-    if not v:
+    if not v or not v["checks"]:
         return ""
+    if v.get("sigma_mv") is None:  # a share of draws instead of a spread
+        return ", " + cell(v["checks"])
     s, n = v["sigma_mv"], v["runs"]
     text = f"offset sigma {s:.1f} ± {s / math.sqrt(2 * (n - 1)):.1f} mV"
     return ", " + (text if all(c["met"] for c in v["checks"]) else f"**{text} (missed)**")
@@ -57,7 +64,8 @@ def sigma(r) -> str:
 
 def limits(checks) -> str:
     text = []
-    for c in [c for c in checks if c["name"] != "bit errors"][:3]:
+    rows = [c for c in checks if c["name"] != "bit errors"]
+    for c in [c for i, c in enumerate(rows) if i < 3 or c["name"] in OPTIONAL]:
         if c["name"] == "eye width":
             continue
         lim = c["limit"]
@@ -73,7 +81,8 @@ def limits(checks) -> str:
 
 
 def target(r) -> str:
-    return limits([*r["after_layout"]["checks"], *(r.get("verify") or {}).get("checks", [])][:4])
+    rows = [*r["after_layout"]["checks"], *(r.get("verify") or {}).get("checks", [])]
+    return limits([c for i, c in enumerate(rows) if i < 4 or c["name"] in OPTIONAL])
 
 
 def main(runs: Path) -> None:

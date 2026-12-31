@@ -73,7 +73,8 @@ def _bench(ctx, d, tag, net, point):
     except Exception as e:  # noqa: BLE001  the reason is kept in the result
         ctx.log("  bench", tag, "failed:", repr(e)[:200])
         blank = dict(name="bench", value=None, op=">=", limit=0, unit="", met=False)
-        return dict(error=repr(e)[:300], checks=[blank])
+        left_out = ["every target (the bench did not finish)"]
+        return dict(error=repr(e)[:300], checks=[blank], not_checked=left_out)
 
 
 def _run_corners(ctx, d, net) -> dict:
@@ -120,7 +121,7 @@ def _run_round(ctx, d, guard, limit):
     h["physical"] = ph = _physical.build(ctx, d, params, limit)
     if not ph["ok"]:
         return dict(h, stopped=ph["why"]), guard, True
-    ctx.log("  DRC 0/0, LVS match, extraction", ph["pex_consistency"])
+    ctx.log("  DRC 0/0, antenna 0, LVS match, extraction", ph["pex_consistency"])
     ckt = ctx.build(params)
     sch, net = d / f"{ckt['name']}_sch.spice", d / f"{ckt['name']}_pex.spice"
     h["wire_ff"] = _pex.wire_loads(net, ckt.get("netpairs", ()))
@@ -135,6 +136,10 @@ def _run_round(ctx, d, guard, limit):
         h["verify"], guard = ctx.circuit.verify(ctx, d / "verify", net, guard)
         ctx.log("  verify:", _short(h["verify"]))
         good = _met(h["verify"])
+    elif ctx.circuit.verify and "error" not in h["after_layout"]:
+        left_out = h["after_layout"].setdefault("not_checked", [])
+        if not any(x.startswith("random device mismatch") for x in left_out):
+            left_out.append("random device mismatch (a target was missed before)")
     if good:
         h["corners"] = _run_corners(ctx, d, net)
         good = all(x["met"] for x in h["corners"].values() if x["judge"] != "report")
@@ -187,7 +192,7 @@ def run_flow(frozen: str | Path, run_dir: str | Path, *, jobs: int = 2) -> Resul
 def _assemble(req, ctx, rounds, faults, tools, limit) -> dict:
     last = rounds[-1]
     ph, after = last.get("physical"), last.get("after_layout")
-    drc, lvs = (ph["drc"], ph["lvs"]) if ph else (None, None)
+    drc, lvs, antenna = (ph["drc"], ph["lvs"], ph["antenna"]) if ph else (None, None, None)
     targets = [*after["checks"], *last.get("verify", {}).get("checks", [])] if after else []
     blank = dict(checks=None, met=False, values_met=False)
     r = dict(
@@ -216,6 +221,7 @@ def _assemble(req, ctx, rounds, faults, tools, limit) -> dict:
                 klayout_rules_run=drc["klayout"]["rules_run"],
                 ok=drc["ok"],
             ),
+            antenna=antenna and dict(magic=antenna["count"], ok=antenna["ok"]),
             lvs=lvs and dict(ok=lvs["match"], **{k: v for k, v in lvs.items() if k != "match"}),
             pex_consistency=(ph or {}).get("pex_consistency"),
             planted_faults=faults,

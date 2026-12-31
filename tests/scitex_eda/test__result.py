@@ -1,4 +1,5 @@
 import copy
+import importlib.util
 import json
 import shutil
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from scitex_eda import load_result, render_table, verify_result
+from scitex_eda._physical import judge_faults
 from scitex_eda._result import ResultError, describe, judge
 
 RECORDED_VCO = Path(__file__).parent / "fixtures" / "recorded" / "vco_250MHz"
@@ -181,3 +183,75 @@ def test_text_says_whether_the_target_is_inside_the_tuning_range(inside, words):
     line = next(x for x in describe(r).splitlines() if "(slow, tuning_range)" in x)
     # Assert
     assert words in line and "160.1 MHz at the standard control voltage" in line
+
+
+@pytest.mark.parametrize("markers, found", [(6, True), (0, False), (None, False)])
+def test_planted_antenna_fault_has_to_be_found(markers, found):
+    # Arrange
+    faults = json.loads((RECORDED_VCO / "result.json").read_text())["checks"]["planted_faults"]
+    faults["antenna"] = dict(magic=markers)
+    # Act
+    ok = judge_faults(faults)
+    # Assert
+    assert ok is found
+
+
+def test_summary_names_what_was_not_checked():
+    # Arrange
+    point = dict(corner="tt", temp_c=27, vdd_v=1.8)
+    after = dict(checks=[], not_checked=["start-up (no target startup_us)"])
+    r = dict(name="p", circuit="charge_pump", pdk="sky130A", verdict="pass", reason="r")
+    r.update(after_layout=after, conditions=point, corners={})
+    # Act
+    text = describe(r)
+    # Assert
+    assert text.endswith("not checked: start-up (no target startup_us)")
+
+
+def _drawn_pump(met):
+    share = dict(name="mismatch yield", value=95.0, op=">=", limit=90.0, unit="%", met=met)
+    r = dict(name="p", circuit="charge_pump", pdk="sky130A", verdict="pass", reason="r")
+    point = dict(corner="tt", temp_c=27, vdd_v=1.8)
+    r.update(after_layout=dict(checks=[]), conditions=point, corners={})
+    return dict(r, verify=dict(runs=40, checks=[share]))
+
+
+@pytest.mark.parametrize("met, word", [(True, "met"), (False, "MISSED")])
+def test_summary_shows_the_random_draws_and_where_they_were_judged(met, word):
+    # Arrange
+    r = _drawn_pump(met)
+    # Act
+    last = describe(r).splitlines()[-1]
+    # Assert
+    assert last.endswith(f"standard condition only: mismatch yield 95 % in 40 draws, {word}")
+
+
+def _table_script():
+    f = Path(__file__).parents[2] / "scripts/results_table.py"
+    spec = importlib.util.spec_from_file_location("results_table", f)
+    table = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(table)
+    return table
+
+
+@pytest.mark.parametrize(
+    "verify, text",
+    [(dict(checks=[]), ""), (_drawn_pump(True)["verify"], ", 95 %"), (None, "")],
+)
+def test_results_table_reads_every_kind_of_random_check(verify, text):
+    # Arrange
+    table = _table_script()
+    # Act
+    got = table.sigma(dict(verify=verify))
+    # Assert
+    assert got == text
+
+
+def test_results_table_shows_a_miss_behind_the_first_values():
+    # Arrange
+    ok = dict(name="mismatch", value=1.0, op="<=", limit=5, unit="%", met=True)
+    late = dict(ok, name="pulse charge", value=50.0, limit=10, met=False)
+    # Act
+    got = _table_script().cell([ok, dict(ok, name="current error"), late])
+    # Assert
+    assert got.endswith("**50 % (missed)**")

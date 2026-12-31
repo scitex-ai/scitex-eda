@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,6 +57,8 @@ def _numbers(problems, where, table):
     for k, v in table.items():
         if isinstance(v, bool) or not isinstance(v, (int, float)):
             problems.append(f"{where}: {k!r} must be a number, got {v!r}")
+        elif not math.isfinite(v):
+            problems.append(f"{where}: {k!r} must be finite")
 
 
 def validate(data: dict) -> list[str]:
@@ -73,8 +76,12 @@ def validate(data: dict) -> list[str]:
     name = str(data.get("name", ""))
     if not name or not all(c.isalnum() or c in "_-." for c in name):
         p.append("name: use letters, digits, '_', '-' and '.' only")
-    if _keys(p, "targets", data.get("targets"), tuple(cir.targets)):
+    if _keys(p, "targets", data.get("targets"), tuple(cir.targets), tuple(cir.optional_targets)):
         _numbers(p, "targets", data["targets"])
+        for k in cir.optional_targets:
+            v = data["targets"].get(k, 1)
+            if isinstance(v, (int, float)) and not v > 0:
+                p.append(f"targets: {k!r} must be larger than 0")
     cond = data.get("conditions")
     if _keys(p, "conditions", cond, (*cir.conditions, *POINT)):
         _numbers(p, "conditions", {k: v for k, v in cond.items() if k != "corner"})
@@ -86,10 +93,15 @@ def validate(data: dict) -> list[str]:
     search = data.get("search", {})
     if _keys(p, "search", search, (), tuple(SEARCH)) and not 1 <= search.get("max_rounds", 5) <= 20:
         p.append("search: max_rounds must be 1 to 20")
+    runs = search.get("mismatch_runs", 1) if isinstance(search, dict) else 1
+    if isinstance(runs, bool) or not isinstance(runs, int) or runs < 1:
+        p.append("search: mismatch_runs must be a whole number of at least 1")
     checks = data.get("checks", {})
     if _keys(p, "checks", checks, (), ("pex_c_agreement_max",)):
         if not 0 < checks.get("pex_c_agreement_max", PEX_LIMIT) <= PEX_LIMIT:
             p.append(f"checks: pex_c_agreement_max may be stricter than {PEX_LIMIT}, never looser")
+    if not p and cir.problems:  # only on a complete file with numbers
+        p += cir.problems(data)
     return p
 
 

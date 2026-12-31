@@ -104,3 +104,66 @@ def test_tuning_range_needs_a_circuit_that_has_one(examples):
     problems = validate(data)
     # Assert
     assert problems == ["corners[0]: tx_driver has no tuning range"]
+
+
+def test_optional_startup_target_is_accepted(examples):
+    # Arrange
+    data = _data(examples, "charge_pump_100uA")
+    data["targets"]["startup_us"] = 2
+    # Act
+    problems = validate(data)
+    # Assert
+    assert problems == []
+
+
+def test_startup_target_of_zero_is_refused(examples):
+    # Arrange
+    data = _data(examples, "charge_pump_100uA")
+    data["targets"]["startup_us"] = 0
+    # Act
+    problems = validate(data)
+    # Assert
+    assert problems == ["targets: 'startup_us' must be larger than 0"]
+
+
+def _pump(examples, corner="tt", runs=40, **targets):
+    d = _data(examples, "charge_pump_100uA")
+    d["conditions"].update({k: targets.pop(k) for k in ("pulse_ns", "period_ns") if k in targets})
+    d["targets"].update(targets)
+    d["conditions"]["corner"] = corner
+    d["search"] = dict(mismatch_runs=runs)
+    return d
+
+
+@pytest.mark.parametrize(
+    "change, word",
+    [
+        (dict(pulse_charge_max=10), "at most 1"),
+        (dict(mismatch_yield_min=90), "at most 1"),
+        (dict(mismatch_max=5), "at most 1"),
+        (dict(i_tol=10), "at most 1"),
+        (dict(v_lo_v=1.4, v_hi_v=0.4), "v_lo_v < v_hi_v"),
+        (dict(v_hi_v=1.9), "v_lo_v < v_hi_v"),
+        (dict(pulse_ns=100, period_ns=10), "must fit"),
+        (dict(startup_us=float("inf")), "finite"),
+        (dict(mismatch_yield_min=0.9, runs=1), "at least 20"),
+        (dict(runs=0), "whole number"),
+        (dict(mismatch_yield_min=0.9, corner="ss"), "corner tt only"),
+    ],
+)
+def test_a_target_that_would_judge_nothing_is_refused(examples, change, word):
+    # Arrange
+    data = _pump(examples, **change)
+    # Act
+    problems = validate(data)
+    # Assert
+    assert len(problems) == 1 and word in problems[0]
+
+
+def test_optional_pump_targets_are_accepted(examples):
+    # Arrange
+    data = _pump(examples, pulse_charge_max=0.1, mismatch_yield_min=0.9, startup_us=5)
+    # Act
+    problems = validate(data)
+    # Assert
+    assert problems == []
