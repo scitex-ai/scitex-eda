@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
+
 ## [0.2.1] - 2026-12-31
 
 - First version on PyPI with the changes of 0.2.0, which was tagged but not uploaded. The
