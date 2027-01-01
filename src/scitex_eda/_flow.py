@@ -113,7 +113,12 @@ def _run_round(ctx, d, guard, limit):
     d.mkdir(parents=True)
     params, guard, table = ctx.circuit.size(ctx, d / "sizing", guard)
     (d / "sizing.json").write_text(json.dumps(table, indent=1))
-    shutil.rmtree(d / "sizing", ignore_errors=True)  # hundreds of small files; the table is kept
+    if (
+        params is not None
+    ):  # without a size, the simulator logs named in the table are the only trace
+        shutil.rmtree(
+            d / "sizing", ignore_errors=True
+        )  # hundreds of small files; the table is kept
     h = dict(params=params, tried=len(table), guard=dict(guard))
     if params is None:
         return dict(h, stopped="no size meets the targets before layout"), guard, True

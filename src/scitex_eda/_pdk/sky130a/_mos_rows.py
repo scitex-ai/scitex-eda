@@ -479,7 +479,8 @@ def generate(ckt, fault=None):
 def netlist(ckt, wire=None):
     """Schematic netlist: one line per finger, with the source/drain areas the generator will draw.
 
-    wire = {net: fF} adds one capacitor per net (sizing only, never for LVS).
+    wire = {net: fF} adds one capacitor per net (sizing only, never for LVS). Nets without a
+    device are left out: a net held by a capacitor alone has no defined voltage, and ngspice may stop.
     """
     model = {"n": "sky130_fd_pr__nfet_01v8", "p": "sky130_fd_pr__pfet_01v8"}
     out = [f".subckt {ckt['name']} {' '.join(ckt['ports'])}"]
@@ -504,8 +505,10 @@ def netlist(ckt, wire=None):
                     f"ad={a2:.4g} as={al:.4g} pd={p2:.4g} ps={pl:.4g}"
                 )
                 k += 1
+    nets = {d[k] for d in ckt["devs"] for k in "dgs"}
     for i, (n, c) in enumerate((wire or {}).items()):
-        out.append(f"Cw{i} {n} vss {c:.3f}f")
+        if n in nets:
+            out.append(f"Cw{i} {n} vss {c:.3f}f")
     return "\n".join(out + [".ends", ""])
 
 
