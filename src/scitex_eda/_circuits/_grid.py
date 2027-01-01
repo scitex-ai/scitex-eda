@@ -58,4 +58,9 @@ def size_on_grid(ctx, d, guard, candidates, quick, accept):
     good = sorted((r for r in rows if r["ok"]), key=lambda r: r["area"])
     text = f"  sizing: {nominal} of {len(rows)} sizes feasible at the standard condition"
     ctx.log(text + (f", {len(good)} also at the judged corners" if ctx.judged else ""))
+    lost = [r["why"] for r in rows if "why" in r]
+    if lost:  # a size that was never measured must not pass for a size that missed
+        ctx.log(
+            f"  sizing: {len(lost)} of {len(rows)} sizes could not be simulated, first: {lost[0]}"
+        )
     return good, rows

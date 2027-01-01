@@ -2,10 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-02
+
 - Sizing: wire capacitance given for a net that the circuit does not have is ignored. Such a net
   was held by a capacitor alone, and ngspice 42 then stopped in some runs with `nan`.
 - When no size meets the targets, the simulator logs of the sizing step are kept.
-
+- The log says how many sizes could not be simulated. They used to count as sizes that missed.
 - THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
 
 ## [0.2.1] - 2026-12-31
