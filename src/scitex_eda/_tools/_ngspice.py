@@ -72,15 +72,23 @@ def refuse_partial(body, text, axis, log):
         raise SimulationError(f"the simulation stopped at {axis[-1]:g}, see {log}")
 
 
+SCALE = dict(t=1e12, g=1e9, meg=1e6, k=1e3, m=1e-3, u=1e-6, n=1e-9, p=1e-12, f=1e-15)
+
+
+def _number(text) -> float:
+    """A SPICE number: 1e-9, 10n, 10ns, 2meg."""
+    m = re.fullmatch(r"([-+]?[\d.]+(?:e[-+]?\d+)?)(meg|[tgkmunpf])?[a-z]*", text.lower())
+    if not m:
+        raise ValueError(f"not a number in the analysis line: {text!r}")
+    return float(m[1]) * SCALE.get(m[2], 1)
+
+
 def _planned_end(body):
-    """Smallest last point of a complete .tran or .dc run. None when the line has units or is missing."""
-    try:
-        if m := re.search(r"^\.tran \S+ (\S+)", body, re.M):
-            return float(m[1]) * (1 - 1e-4)
-        if m := re.search(r"^\.dc \S+ (\S+) (\S+) (\S+)", body, re.M):
-            return float(m[2]) - float(m[3]) * (1 + 1e-6)
-    except ValueError:
-        pass
+    """Smallest last point of a complete .tran or .dc run. None when the deck has neither."""
+    if m := re.search(r"^\s*\.tran\s+\S+\s+(\S+)", body, re.M | re.I):
+        return _number(m[1]) * (1 - 1e-4)
+    if m := re.search(r"^\s*\.dc\s+\S+\s+(\S+)\s+(\S+)\s+(\S+)", body, re.M | re.I):
+        return _number(m[2]) - abs(_number(m[3])) * (1 + 1e-6)
     return None
 
 
