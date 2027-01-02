@@ -42,20 +42,31 @@ class VerifyReport:
 
 
 def judge(r: dict) -> tuple[str, str]:
-    """(verdict, reason). "pass" needs every target met, every judged corner met and every check ok."""
+    """(verdict, reason). "pass" needs every target met, every judged corner met and every check ok.
+
+    "fail" needs a value that was computed and missed. When only unfinished simulations stand between the
+    circuit and a pass, the verdict is "incomplete".
+    """
     c = r["checks"]
     not_run = [k for k, v in c.items() if v is None or v.get("ok") is None]
     failed = [k for k, v in c.items() if v is not None and v.get("ok") is False]
-    missed = [t["name"] for t in r["targets"] if not t["met"]]
-    corner = [n for n, x in r["corners"].items() if x["judge"] != "report" and not x["met"]]
+    open_ = [t for t in r["targets"] if not t["met"]]
+    missed = [t["name"] for t in open_ if not t.get("not_computed")]
+    judged = {n: x for n, x in r["corners"].items() if x["judge"] != "report" and not x["met"]}
+    corner = [n for n, x in judged.items() if not x.get("not_computed")]
+    lost = [f"{t['name']} at the standard condition" for t in open_ if t.get("not_computed")]
+    lost += [f"judged corner {n}" for n, x in judged.items() if x.get("not_computed")]
+    also = "; not computed: " + ", ".join(lost) if lost else ""
     if failed:
         return "fail", "check failed: " + ", ".join(failed)
     if r.get("stopped"):
-        return "fail", r["stopped"]
+        return "incomplete" if r.get("sizes_not_computed") else "fail", r["stopped"]
     if missed or not r["targets"]:
-        return "fail", "target missed at the standard condition: " + ", ".join(missed)
+        return "fail", "target missed at the standard condition: " + ", ".join(missed) + also
     if corner:
-        return "fail", "target missed at judged corner: " + ", ".join(corner)
+        return "fail", "target missed at judged corner: " + ", ".join(corner) + also
+    if lost:
+        return "incomplete", "not computed, a simulation did not finish: " + ", ".join(lost)
     if not_run:
         return "incomplete", "check not run: " + ", ".join(not_run)
     return "pass", "every target, judged corner and check is met"
@@ -79,7 +90,22 @@ def _number(v):
 
 
 def _values(checks) -> str:
-    return ", ".join(f"{c['name']} {_number(c['value'])} {c['unit']}".rstrip() for c in checks)
+    return ", ".join(
+        f"{c['name']} not computed"
+        if c.get("not_computed")
+        else f"{c['name']} {_number(c['value'])} {c['unit']}".rstrip()
+        for c in checks
+    )
+
+
+def _word(checks) -> str:
+    if all(c["met"] for c in checks):
+        return "met"
+    return (
+        "MISSED"
+        if any(not c["met"] and not c.get("not_computed") for c in checks)
+        else "NOT COMPUTED"
+    )
 
 
 def _point(p) -> str:
@@ -93,10 +119,13 @@ def _corner(x) -> str:
         seen = [f for f in x["curve_mhz"].values() if f]
         span = f"tuning range {min(seen):.4g} to {max(seen):.4g} MHz" if seen else "no oscillation"
         inside = "target inside, met" if x["covers_target"] else "target NOT inside, MISSED"
+        if x.get("not_computed"):
+            inside = "the curve has holes, NOT COMPUTED"
         return f"{_values(x['checks'])} at the standard control voltage; {span}: {inside}"
-    text = _values(x["checks"]) + (" met" if x["values_met"] else " MISSED")
+    text = f"{_values(x['checks'])} {_word(x['checks'])}"
     if "covers_target" in x:
-        text += "; tuning range " + ("covers" if x["covers_target"] else "does NOT cover")
+        covers = "not computed" if x.get("curve_not_computed") else "does NOT cover"
+        text += "; tuning range " + ("covers" if x["covers_target"] else covers)
     return text
 
 
@@ -104,8 +133,7 @@ def _drawn(r) -> str:
     v = r.get("verify") or {}
     if not v.get("checks"):
         return ""
-    met = "met" if all(c["met"] for c in v["checks"]) else "MISSED"
-    return f"{_values(v['checks'])} in {v['runs']} draws, {met}"
+    return f"{_values(v['checks'])} in {v['runs']} draws, {_word(v['checks'])}"
 
 
 def _skipped(r) -> str:

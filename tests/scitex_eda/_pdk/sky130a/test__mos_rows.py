@@ -92,3 +92,14 @@ def test_unknown_corner_is_refused(tmp_path):
     # Assert
     with pytest.raises(ValueError, match="no corner"):
         PDK.model_lines(None, "typical")
+
+
+@pytest.mark.parametrize("name", ["charge_pump", "rx_slicer", "tx_driver"])
+def test_wire_on_a_net_without_a_device_is_left_out(name):
+    # Arrange
+    layout, ckt, _ = _draw(name)
+    real = next(d["g"] for d in ckt["devs"] if d["g"] not in ("vdd", "vss"))
+    # Act
+    caps = [x for x in layout.netlist(ckt, {"nowhere": 3, real: 3}).splitlines() if x[:2] == "Cw"]
+    # Assert
+    assert [c.split()[1] for c in caps] == [real]

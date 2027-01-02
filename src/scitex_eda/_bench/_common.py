@@ -21,6 +21,11 @@ def check(name, value, op, limit, unit="") -> dict:
     return dict(name=name, value=value, op=op, limit=limit, unit=unit, met=bool(met))
 
 
+def not_computed(c, reason) -> dict:
+    """The same requirement when a simulation did not finish: no value, not met, and not a miss either."""
+    return dict(c, value=None, met=False, not_computed=reason)
+
+
 def band(target, tol):
     return [target * (1 - tol), target * (1 + tol)]
 

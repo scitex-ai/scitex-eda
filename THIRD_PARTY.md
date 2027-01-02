@@ -6,13 +6,14 @@ starts them as separate programs or reads their files by path.
 | Item | Licence | Licence text |
 |---|---|---|
 | Magic | permissive notice of the University of California | [LICENSE](https://github.com/RTimothyEdwards/magic/blob/master/LICENSE) |
-| netgen (LVS) | GPL, `Copying` holds version 1 | [Copying](https://github.com/RTimothyEdwards/netgen/blob/master/Copying) |
-| KLayout | GPL; the project page says version 2 or later, the repository holds version 3 | [licence page](https://www.klayout.de/license.html), [LICENSE](https://github.com/KLayout/klayout/blob/master/LICENSE) |
+| netgen (LVS) | GPL; the source files say "any version", `Copying` holds version 1 | [Copying](https://github.com/RTimothyEdwards/netgen/blob/master/Copying) |
+| KLayout | GPL version 2 or later by its source files; the repository's `LICENSE` is version 3 | [licence page](https://www.klayout.de/license.html), [LICENSE](https://github.com/KLayout/klayout/blob/master/LICENSE) |
 | ngspice | modified BSD, some parts LGPL, GPL and MPL | [COPYING](https://sourceforge.net/p/ngspice/ngspice/ci/master/tree/COPYING) |
 | SKY130 rule deck for KLayout (`sky130A_mr.drc`) | GPL version 3, stated in the file | installed with the PDK |
 | SKY130 PDK, open_pdks | Apache-2.0 | [skywater-pdk](https://github.com/google/skywater-pdk/blob/main/LICENSE), [open_pdks](https://github.com/RTimothyEdwards/open_pdks/blob/master/LICENSE) |
 
-Python packages it installs: click (BSD-3-Clause), numpy (BSD-3-Clause), PyYAML (MIT).
+Python packages it installs: click (BSD-3-Clause), numpy (BSD-3-Clause; its wheels hold
+parts under other licences, listed in their licence files), PyYAML (MIT).
 
 ## What is contained
 

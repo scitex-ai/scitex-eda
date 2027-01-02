@@ -2,6 +2,27 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2027-01-02
+
+- Sizing: wire capacitance given for a net that the circuit does not have is ignored. Such a net
+  was held by a capacitor alone, and ngspice 42 then stopped in some runs with `nan`.
+- When no size meets the targets, the simulator logs of the sizing step are kept.
+- The log says how many sizes could not be simulated. They used to count as sizes that missed.
+- A simulation that broke off, stopped early or ran out of time is now "not computed" everywhere: in
+  the log, at every corner, in the random draws, in the tuning curve and in the verdict. It used to
+  look like a missed target. The verdict is then "incomplete"; "fail" needs a value that was computed.
+- The exit status of every program is read. A simulator that crashed or was stopped by the system is
+  "not computed", also when its data looks whole. ngspice 41 and 42 end with status 0 after an
+  aborted simulation, so its log and the last computed point are checked as well.
+- Receiver sizing accepts a size only when every mismatch draw was computed and lies inside the ramp.
+- Every simulation is checked once against its own analysis line: every planned value
+  for `.dc` and `.ac`; start, end and no gap for `.tran`. One missing point is "not computed". A
+  `.dc` line with two sweeps is refused, because ngspice does not write the outer value. ngspice itself
+  has to report one finished analysis with as many rows as the file has.
+- Data of a simulation that stopped early is refused. ngspice writes the part it has, and only the
+  charge pump bench checked that it was complete.
+- THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
+
 ## [0.2.1] - 2026-12-31
 
 - First version on PyPI with the changes of 0.2.0, which was tagged but not uploaded. The
