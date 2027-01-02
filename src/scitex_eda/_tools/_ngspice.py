@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ._run import run
+from ._run import ProgramError, run
 
 INIT = (
     "set ngbehavior=hsa\nset skywaterpdk\nset ng_nomodcheck\n"
@@ -51,6 +51,8 @@ class Simulator:
             text = run(cmd, s, f"{tag}.log", env=self.pdk.env(self.tc), timeout=timeout)
         except subprocess.TimeoutExpired as e:
             raise SimulationError(f"{tag}: no end after {timeout} s") from e
+        except ProgramError as e:
+            raise SimulationError(str(e)) from e
         if not dat.exists():
             raise SimulationError(f"no simulation output, see {s / tag}.log")
         x = read_columns(dat)
@@ -59,7 +61,10 @@ class Simulator:
 
 
 def refuse_partial(body, text, axis, log):
-    """After a break-off ngspice still writes what it has. A part must not be judged as the whole."""
+    """After a break-off ngspice still writes what it has. A part must not be judged as the whole.
+
+    The exit status does not show it: ngspice 41 and 42 end with status 0 after an aborted simulation.
+    """
     if re.search(r"simulation\(s\) aborted|Timestep too small", text):
         raise SimulationError(f"the simulation broke off at {axis[-1]:g}, see {log}")
     end = _planned_end(body)

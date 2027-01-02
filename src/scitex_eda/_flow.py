@@ -149,7 +149,8 @@ def _run_round(ctx, d, guard, limit):
         why = "no size meets the targets before layout"
         if lost:
             h["sizes_not_computed"] = lost
-            why += f"; {lost} of {len(table)} sizes could not be simulated"
+            first = next(row["why"] for row in table if "why" in row)
+            why += f"; {lost} of {len(table)} sizes could not be simulated, first: {first}"
         return dict(h, stopped=why), guard, True
     ctx.log("  chosen", {k: v for k, v in params.items() if v != ctx.start.get(k)})
     h["physical"] = ph = _physical.build(ctx, d, params, limit)

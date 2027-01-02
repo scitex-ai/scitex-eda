@@ -130,8 +130,10 @@ def size(ctx, d, guard):
 
 def learn(ctx, guard, h):
     """What the layout added to the mismatch is subtracted from the limit. Without such a loss the limit shrinks."""
-    before, after = (h[k].get("mismatch_pct") or 0 for k in ("before_layout", "after_layout"))
+    before, after = (h[k].get("mismatch_pct") for k in ("before_layout", "after_layout"))
     new = dict(guard, wire=h["wire_ff"])
+    if before is None or after is None:  # not computed: it says nothing about the size
+        return new
     if after > before and after > 95 * ctx.targets["mismatch_max"]:
         return dict(new, wire_loss=max(guard.get("wire_loss", 0), (after - before) / 100))
     corners = h.get("corners") or {}

@@ -57,9 +57,11 @@ def test_a_complete_run_gives_its_columns(tmp_path):
 @pytest.mark.parametrize(
     "script, tstop, words",
     [
-        ("exit 1\n", "1e-9", "no simulation output"),
+        ("exit 0\n", "1e-9", "no simulation output"),
         (DATA + "echo 'run simulation(s) aborted'\n", "1e-9", "broke off"),
         (DATA, "2e-9", "stopped at"),
+        (DATA + "exit 1\n", "1e-9", "exit status 1"),
+        (DATA + "kill -9 $$\n", "1e-9", "signal 9"),
     ],
 )
 def test_a_run_that_did_not_finish_is_refused(tmp_path, script, tstop, words):

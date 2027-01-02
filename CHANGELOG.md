@@ -11,6 +11,10 @@
 - A simulation that broke off, stopped early or ran out of time is now "not computed" everywhere: in
   the log, at every corner, in the random draws, in the tuning curve and in the verdict. It used to
   look like a missed target. The verdict is then "incomplete"; "fail" needs a value that was computed.
+- The exit status of every program is read. A simulator that crashed or was stopped by the system is
+  "not computed", also when its data looks whole. ngspice 41 and 42 end with status 0 after an
+  aborted simulation, so its log and the last computed point are checked as well.
+- Receiver sizing accepts a size only when every mismatch draw was computed and lies inside the ramp.
 - Data of a simulation that stopped early is refused. ngspice writes the part it has, and only the
   charge pump bench checked that it was complete.
 - THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
