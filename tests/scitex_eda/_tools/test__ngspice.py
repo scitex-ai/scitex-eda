@@ -2,10 +2,9 @@
 
 from types import SimpleNamespace
 
-import numpy as np
 import pytest
 
-from scitex_eda._tools._ngspice import SimulationError, Simulator, read_columns, refuse_partial
+from scitex_eda._tools._ngspice import SimulationError, Simulator, read_columns
 
 
 def test_columns_are_returned(tmp_path):
@@ -42,7 +41,7 @@ def _simulator(folder, script):
 
 
 DATA = "printf ' 0 1\\n 1e-9 1\\n' > a.dat\n"
-TRAN = ".tran 1e-12 {} 0 1e-12"
+TRAN = ".tran 1e-9 {} 0 1e-9"
 
 
 def test_a_complete_run_gives_its_columns(tmp_path):
@@ -59,7 +58,7 @@ def test_a_complete_run_gives_its_columns(tmp_path):
     [
         ("exit 0\n", "1e-9", "no simulation output"),
         (DATA + "echo 'run simulation(s) aborted'\n", "1e-9", "broke off"),
-        (DATA, "2e-9", "stopped at"),
+        (DATA, "2e-9", "it stopped"),
         (DATA + "exit 1\n", "1e-9", "exit status 1"),
         (DATA + "kill -9 $$\n", "1e-9", "signal 9"),
     ],
@@ -82,26 +81,31 @@ def test_a_run_over_its_time_limit_is_refused(tmp_path):
         sim.run(tmp_path, "a", TRAN.format("1e-9"), timeout=0.2)
 
 
-@pytest.mark.parametrize("last, refused", [(1.4, False), (1.15, False), (0.9, True)])
-def test_a_sweep_has_to_reach_its_last_step(last, refused):
-    # Arrange
-    body, axis = ".dc Vo 0.4 1.4 0.25", np.array([0.4, last])
-    # Act
-    try:
-        got = refuse_partial(body, "", axis, "log")
-    except SimulationError:
-        got = "refused"
-    # Assert
-    assert (got == "refused") == refused
+SWEEP = 'for x in {}; do echo " $x 1"; done > a.dat\n'
 
 
-@pytest.mark.parametrize(
-    "line", [".dc V1 1.8 0 -0.1", ".tran 10p 2n", ".TRAN 1e-11 2e-9", ".tran 10ps 2ns uic"]
-)
-def test_the_planned_end_is_read_with_units(line):
+def test_a_sweep_with_every_point_is_returned(tmp_path):
     # Arrange
-    axis = np.array([0, 1e-9]) if "tran" in line.lower() else np.array([1.8, 0.9])
+    sim = _simulator(tmp_path, SWEEP.format("0.4 0.65 0.9 1.15 1.4"))
+    # Act
+    v, _ = sim.run(tmp_path, "a", ".dc Vo 0.4 1.4 0.25")
+    # Assert
+    assert len(v) == 5
+
+
+def test_a_sweep_without_its_last_point_is_refused(tmp_path):
+    # Arrange
+    sim = _simulator(tmp_path, SWEEP.format("0.4 0.65 0.9 1.15"))
     # Act
     # Assert
-    with pytest.raises(SimulationError, match="stopped"):
-        refuse_partial(line, "", axis, "log")
+    with pytest.raises(SimulationError, match="4 of 5 points"):
+        sim.run(tmp_path, "a", ".dc Vo 0.4 1.4 0.25")
+
+
+def test_a_deck_without_an_analysis_line_is_refused(tmp_path):
+    # Arrange
+    sim = _simulator(tmp_path, DATA)
+    # Act
+    # Assert
+    with pytest.raises(SimulationError, match="cannot be checked"):
+        sim.run(tmp_path, "a", "R1 a 0 1k")

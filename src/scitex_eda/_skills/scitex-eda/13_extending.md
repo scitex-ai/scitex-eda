@@ -20,3 +20,7 @@ sizes and sizing grids of the circuits are chosen for 1.8 V SKY130 transistors a
 need new values too. Flow, checks, benches and results stay as they are.
 
 Only SKY130 (variant A) has been run.
+
+**One analysis per deck.** A bench writes exactly one `.op`, `.dc`, `.ac` or `.tran` line with a dot.
+The simulator call reads from it how much data has to come. Less data, or no such line, is
+"not computed".

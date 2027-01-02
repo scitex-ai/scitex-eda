@@ -15,6 +15,8 @@
   "not computed", also when its data looks whole. ngspice 41 and 42 end with status 0 after an
   aborted simulation, so its log and the last computed point are checked as well.
 - Receiver sizing accepts a size only when every mismatch draw was computed and lies inside the ramp.
+- Every simulation is checked once against its own analysis line: the exact number of points for
+  `.op`, `.dc` and `.ac`; start, end and no gap for `.tran`. One missing point is "not computed".
 - Data of a simulation that stopped early is refused. ngspice writes the part it has, and only the
   charge pump bench checked that it was complete.
 - THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
