@@ -44,3 +44,23 @@ def test_log_is_silent_when_every_size_was_simulated(tmp_path):
     said = _run(tmp_path, lambda ctx, d, tag, net, point: dict(delay_ps=100))
     # Assert
     assert not any("could not be simulated" in line for line in said)
+
+
+def test_log_counts_a_size_lost_at_a_judged_corner(tmp_path):
+    # Arrange
+    said = []
+    ctx = _context(said)
+    ctx.judged = [dict(name="slow", corner="ss")]
+
+    def quick(ctx, d, tag, net, point):
+        if tag == "c1_slow":
+            raise RuntimeError("the simulation broke off")
+        return dict(delay_ps=100)
+
+    # Act
+    size_on_grid(
+        ctx, tmp_path, {}, lambda ctx, guard: [dict(w=1), dict(w=2)], quick,
+        lambda ctx, q, p, guard, at_corner: True,
+    )  # fmt: skip
+    # Assert
+    assert "1 of 2 sizes could not be simulated, first: corner slow" in said[-1]

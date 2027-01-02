@@ -36,3 +36,6 @@ still never start when the power comes on.
 **Reporting.** Quote the whole block that `result show` prints: verdict,
 standard condition, every corner. Never write "passed" alone. A corner marked
 `report` can be missed although the verdict is pass; say so.
+
+**"not computed" is not "missed".** The verdict `incomplete` means that a simulation did not finish
+or a check did not run. Nothing is known there: read the named log, and never report it as a miss.

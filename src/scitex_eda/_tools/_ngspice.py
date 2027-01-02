@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +15,10 @@ INIT = (
     "set ngbehavior=hsa\nset skywaterpdk\nset ng_nomodcheck\n"
     "set num_threads=1\noption noinit\noption klu\n"
 )
+
+
+class SimulationError(RuntimeError):
+    """The simulation did not finish. Nothing is known about the circuit: this is not a missed target."""
 
 
 @dataclass(frozen=True)
@@ -42,10 +47,36 @@ class Simulator:
         deck = "\n".join([*head, body.replace("@DAT@", dat.name), ".end", ""])
         (s / f"{tag}.spice").write_text(deck)
         cmd = [self.tc.ngspice, "-b", f"{tag}.spice"]
-        run(cmd, s, f"{tag}.log", env=self.pdk.env(self.tc), timeout=timeout)
+        try:
+            text = run(cmd, s, f"{tag}.log", env=self.pdk.env(self.tc), timeout=timeout)
+        except subprocess.TimeoutExpired as e:
+            raise SimulationError(f"{tag}: no end after {timeout} s") from e
         if not dat.exists():
-            raise RuntimeError(f"no simulation output, see {s / tag}.log")
-        return read_columns(dat)
+            raise SimulationError(f"no simulation output, see {s / tag}.log")
+        x = read_columns(dat)
+        refuse_partial(body, text, x[0], s / f"{tag}.log")
+        return x
+
+
+def refuse_partial(body, text, axis, log):
+    """After a break-off ngspice still writes what it has. A part must not be judged as the whole."""
+    if re.search(r"simulation\(s\) aborted|Timestep too small", text):
+        raise SimulationError(f"the simulation broke off at {axis[-1]:g}, see {log}")
+    end = _planned_end(body)
+    if end is not None and axis[-1] < end:
+        raise SimulationError(f"the simulation stopped at {axis[-1]:g}, see {log}")
+
+
+def _planned_end(body):
+    """Smallest last point of a complete .tran or .dc run. None when the line has units or is missing."""
+    try:
+        if m := re.search(r"^\.tran \S+ (\S+)", body, re.M):
+            return float(m[1]) * (1 - 1e-4)
+        if m := re.search(r"^\.dc \S+ (\S+) (\S+) (\S+)", body, re.M):
+            return float(m[2]) - float(m[3]) * (1 + 1e-6)
+    except ValueError:
+        pass
+    return None
 
 
 def read_columns(dat) -> np.ndarray:
@@ -53,9 +84,9 @@ def read_columns(dat) -> np.ndarray:
     try:
         x = np.loadtxt(dat, ndmin=2).T
     except ValueError as e:
-        raise RuntimeError(f"unreadable simulation output {dat}: {e}") from e
+        raise SimulationError(f"unreadable simulation output {dat}: {e}") from e
     if not x.size or not np.isfinite(x).all():
-        raise RuntimeError(f"empty or non-finite simulation output {dat}")
+        raise SimulationError(f"empty or non-finite simulation output {dat}")
     return x
 
 

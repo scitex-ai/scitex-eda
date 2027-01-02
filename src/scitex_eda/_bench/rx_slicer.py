@@ -6,7 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from ._common import bits_to_pts, check, crossings, dut, prbs7, pwl, tran
+from .._tools._ngspice import SimulationError
+from ._common import bits_to_pts, check, crossings, dut, not_computed, prbs7, pwl, tran
 
 
 def bench(sim, d, tag, netfile, targets, cond, point, nbits=40, big=0.3):
@@ -81,29 +82,31 @@ def measure_offset(sim, d, tag, netfile, targets, cond, point, span=15.0, step=0
 def measure_mismatch(sim, d, netfile, targets, cond, point, runs=40, jobs=2):
     """Spread of the offset over seeded mismatch draws. 40 runs give sigma to about 11 % (1 s.e.)."""
 
+    lost = []
+
     def one(s):
-        return measure_offset(
-            sim, d, f"s{s}", netfile, targets, cond, point, span=30, step=1.0, seed=s
-        )
+        try:
+            return measure_offset(
+                sim, d, f"s{s}", netfile, targets, cond, point, span=30, step=1.0, seed=s
+            )
+        except SimulationError as e:
+            lost.append(f"draw {s}: {e}"[:200])
+            return None
 
     with ThreadPoolExecutor(jobs) as ex:
         v = list(ex.map(one, range(1, runs + 1)))
     x = np.array([a["offset_mv"] for a in v if a is not None])
     ok = len(x) == runs
     sigma = float(x.std(ddof=1)) if len(x) > 1 else None
+    c = check("offset sigma", sigma if ok else None, "<=", targets["sigma_offset_max_mv"], "mV")
+    if lost:
+        c = not_computed(c, f"{len(lost)} of {runs} draws could not be simulated, first: {lost[0]}")
     return dict(
         runs=runs,
-        outside_ramp=runs - len(x),
+        outside_ramp=runs - len(x) - len(lost),
+        not_simulated=len(lost),
         mean_mv=float(x.mean()) if len(x) else None,
         sigma_mv=sigma,
         values=x.tolist(),
-        checks=[
-            check(
-                "offset sigma",
-                sigma if ok else None,
-                "<=",
-                targets["sigma_offset_max_mv"],
-                "mV",
-            )
-        ],
+        checks=[c],
     )

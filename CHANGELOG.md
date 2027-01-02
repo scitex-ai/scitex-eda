@@ -8,6 +8,11 @@
   was held by a capacitor alone, and ngspice 42 then stopped in some runs with `nan`.
 - When no size meets the targets, the simulator logs of the sizing step are kept.
 - The log says how many sizes could not be simulated. They used to count as sizes that missed.
+- A simulation that broke off, stopped early or ran out of time is now "not computed" everywhere: in
+  the log, at every corner, in the random draws, in the tuning curve and in the verdict. It used to
+  look like a missed target. The verdict is then "incomplete"; "fail" needs a value that was computed.
+- Data of a simulation that stopped early is refused. ngspice writes the part it has, and only the
+  charge pump bench checked that it was complete.
 - THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.
 
 ## [0.2.1] - 2026-12-31

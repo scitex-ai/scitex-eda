@@ -142,6 +142,9 @@ def size(ctx, d, guard):
         mc = _mismatch(ctx, d.parent / f"precheck{k}", net)
         sigma = mc["sigma_mv"]
         ctx.log("  offset sigma before layout", sigma, "mV")
+        if why := mc["checks"][0].get("not_computed"):
+            good[0]["why"] = why
+            ctx.log("  sizing:", why)
         if sigma and sigma * guard.get("sigma_ratio", 1) <= 0.95 * limit:
             return p, dict(guard, sigma_pre=sigma), rows
         guard = dict(guard, sigma=0.97 * estimate_sigma(p, ctx.pdk) / (0.92 * limit))

@@ -28,7 +28,7 @@ def size_on_grid(ctx, d, guard, candidates, quick, accept):
         try:
             return quick(ctx, d, tag, net, point), None
         except (RuntimeError, ValueError) as e:  # a size that cannot be simulated is infeasible
-            return None, str(e)[:120]
+            return None, str(e)[:160]
 
     def one(ip):
         i, p = ip
@@ -43,8 +43,10 @@ def size_on_grid(ctx, d, guard, candidates, quick, accept):
         row, net = row_net
         row["corners"] = {}
         for c in ctx.judged:
-            q, _ = measure(f"{net.stem}_{c['name']}", net, c)
+            q, why = measure(f"{net.stem}_{c['name']}", net, c)
             row["corners"][c["name"]] = q
+            if why:
+                row["why"] = f"corner {c['name']}: {why}"
             if not (q and accept(ctx, q, row["params"], guard, True)):
                 row["ok"] = False
                 return

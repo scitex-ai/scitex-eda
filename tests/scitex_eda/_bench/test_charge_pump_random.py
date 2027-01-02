@@ -1,12 +1,11 @@
 """Random device mismatch of the pump: share of seeded draws within the mismatch limit."""
 
-import subprocess
-
 import numpy as np
 import pytest
 
 from scitex_eda._bench.charge_pump import full_sweep, measure_random
 from scitex_eda._circuits import get_circuit
+from scitex_eda._tools._ngspice import SimulationError
 
 TARGETS = dict(
     i_ua=100, i_tol=0.1, v_lo_v=0.4, v_hi_v=1.4, mismatch_max=0.05, mismatch_yield_min=0.9
@@ -84,7 +83,7 @@ class Cut(Fake):
 
 class Slow(Fake):
     def run(self, *a, **k):
-        raise subprocess.TimeoutExpired("ngspice", 1)
+        raise SimulationError("no end after 1 s")  # what the simulator makes of a time-out
 
 
 @pytest.mark.parametrize("sim", [Cut, Slow])
