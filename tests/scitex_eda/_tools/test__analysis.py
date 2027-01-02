@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from scitex_eda._tools._analysis import analysis, missing, number, planned, reltol
+from scitex_eda._tools._analysis import analysis, ask, missing, number, planned
 
 MEASURED = {
     ".dc V1 0.4 1.4 0.25": 5,
@@ -30,6 +30,11 @@ MEASURED = {
 }
 
 
+def _said(rows, tol=1e-3):
+    """What ngspice prints: the rows of its one analysis and, when asked, its tolerance."""
+    return f"No. of Data Rows : {rows}\nreltol      (current) = {tol:g}\n"
+
+
 @pytest.mark.parametrize("line, rows", MEASURED.items())
 def test_the_planned_number_is_what_ngspice_writes(line, rows):
     # Arrange
@@ -45,7 +50,7 @@ def test_the_planned_values_are_complete(line):
     # Arrange
     axis = np.array([float(f"{x:.8e}") for x in planned(analysis(line))])
     # Act
-    why = missing(line, axis)
+    why = missing(line, axis, _said(len(axis)))
     # Assert
     assert why is None
 
@@ -79,7 +84,7 @@ def test_a_spoiled_sweep_is_not_complete(line, spoil):
     # Arrange
     axis = spoil(planned(analysis(line)))
     # Act
-    why = missing(line, axis)
+    why = missing(line, axis, _said(len(axis)))
     # Assert
     assert why is not None
 
@@ -99,7 +104,7 @@ def test_written_frequencies_are_the_planned_ones(line, values):
     # Arrange
     axis = np.array(values.split(), float)
     # Act
-    why = missing(line, axis)
+    why = missing(line, axis, _said(len(axis)))
     # Assert
     assert why is None
 
@@ -113,9 +118,9 @@ ENDS = json.loads(
 @pytest.mark.parametrize("line, option, rows, last", ENDS)
 def test_a_sweep_ends_where_ngspice_ends_it(line, option, rows, last):
     # Arrange
-    words = analysis(line)
+    tol = float(option.partition("=")[2] or 1e-3)
     # Act
-    plan = planned(words, reltol(option))
+    plan = planned(analysis(line), tol)
     # Assert
     assert (len(plan), plan[-1]) == (rows, pytest.approx(last, rel=1e-8, abs=1e-12))
 
@@ -124,7 +129,7 @@ def test_an_end_just_below_a_step_still_includes_it():
     # Arrange
     line, steps = ".ac oct 3 1 7.995", 2.0 ** (np.arange(10) / 3)
     # Act
-    found = [missing(line, steps), missing(line, steps[:-1])]
+    found = [missing(line, x, _said(len(x))) for x in (steps, steps[:-1])]
     # Assert
     assert found == [None, "9 of 10 points"]
 
@@ -140,11 +145,117 @@ def test_a_sweep_that_ngspice_cannot_give_is_refused(line):
         planned(analysis(line))
 
 
+NINE, TEN = (2.0 ** (np.arange(n) / 3) for n in (9, 10))
+
+
+@pytest.mark.parametrize(
+    "remark",
+    [
+        "* .options reltol=0.1",
+        ".options gmin=1e-12 ; reltol=0.1",
+        ".options reltol=0.1\n.options reltol=1e-3",
+    ],
+)
+def test_the_deck_is_not_asked_for_the_tolerance(remark):
+    # Arrange
+    deck = f"{remark}\n.ac oct 3 1 7.9"  # with 0.1 it would need ten points
+    # Act
+    why = [missing(deck, x, _said(len(x))) for x in (NINE, TEN)]
+    # Assert
+    assert why == [None, "10 of 9 points"]
+
+
+def test_the_tolerance_that_ngspice_used_decides():
+    # Arrange
+    deck = ".ac oct 3 1 7.9\n.include options.inc"
+    # Act
+    why = [missing(deck, x, _said(len(x), 0.03)) for x in (NINE, TEN)]
+    # Assert
+    assert why == ["9 of 10 points", None]
+
+
+@pytest.mark.parametrize(
+    "said, words",
+    [
+        ("", "0 finished analyses"),
+        (_said(10) + _said(10), "2 finished analyses"),
+        (_said(9), "10 rows in the file, ngspice computed 9"),
+    ],
+)
+def test_ngspice_has_to_report_the_rows_of_the_file(said, words):
+    # Arrange
+    # Act
+    why = missing(".ac oct 3 1 8", TEN, said)
+    # Assert
+    assert words in why
+
+
+@pytest.mark.parametrize(
+    "said", ["No. of Data Rows : 10\n", _said(10) + "reltol (current) = 0.1\n"]
+)
+def test_an_ac_sweep_without_one_answer_is_refused(said):
+    # Arrange
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="did not say"):
+        missing(".ac oct 3 1 8", TEN, said)
+
+
+def test_an_end_at_the_edge_of_the_tolerance_is_refused():
+    # Arrange
+    edge = 8 / (1 + 2 ** (1 / 3) * 1e-3)
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="too close"):
+        missing(f".ac oct 3 1 {edge!r}", TEN, _said(10))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        ".ac oct 3 1 7.9 ; .options reltol=0.1",
+        ".ac oct 3 1 7.9 $ remark",
+        ".ac oct 3 1 7.9;remark",
+        ".ac oct 3 1 7.9$remark",
+        ".ac oct 3 1\n+ 7.9",
+        ".ac oct 3 1 7.9\n* remark\n\n + 9",
+        ".ac oct 3 1 {last}",
+        ".dc V1 0 1 0.5;V2 0 1 0.5",
+        ".tran 1n 1u ; remark",
+        ".op ; remark",
+    ],
+)
+def test_an_analysis_that_is_not_one_plain_line_is_refused(line):
+    # Arrange
+    # Act
+    # Assert
+    with pytest.raises(ValueError):
+        missing(line, NINE, _said(9))
+
+
+def test_ngspice_is_asked_right_after_the_run():
+    # Arrange
+    deck = ".ac oct 3 1 8\n.control\n run\noption reltol=0.1\nquit\n.endc"
+    # Act
+    asked = ask(deck).splitlines()
+    # Assert
+    assert asked[2:5] == ["run", "option", "option reltol=0.1"]
+
+
+def test_only_an_ac_deck_is_changed():
+    # Arrange
+    deck = ".dc V1 0 1 0.1\n.control\nrun\nquit\n.endc"
+    # Act
+    asked = ask(deck)
+    # Assert
+    assert asked == deck
+
+
 @pytest.mark.parametrize("rows, why", [(0, "0 of 1 points"), (1, None), (2, "2 of 1 points")])
 def test_an_operating_point_is_one_row(rows, why):
     # Arrange
     # Act
-    got = missing(".op", np.zeros(rows))
+    got = missing(".op", np.zeros(rows), _said(rows))
     # Assert
     assert got == why
 
@@ -163,14 +274,15 @@ def test_a_deck_that_cannot_be_checked_is_refused(line, words):
     # Act
     # Assert
     with pytest.raises(ValueError, match=words):
-        missing(line, np.zeros(9))
+        missing(line, np.zeros(9), _said(9))
 
 
 def test_steps_finer_than_the_digits_are_refused():
     # Arrange
     line = ".dc V1 1 1.00000001 1e-9"
     # Act
-    why = missing(line, planned(analysis(line)))
+    axis = planned(analysis(line))
+    why = missing(line, axis, _said(len(axis)))
     # Assert
     assert "nine digits" in why
 
@@ -195,16 +307,16 @@ TIMES = np.linspace(0, 1e-9, 101)
 def test_a_time_run_needs_both_ends_and_no_gap(axis, words):
     # Arrange
     # Act
-    why = missing(".tran 10p 1n 0 10p", axis)
+    why = missing(".tran 10p 1n 0 10p", axis, _said(len(axis)))
     # Assert
     assert why is None if words is None else why.startswith(words)
 
 
-@pytest.mark.parametrize("line", [".tran 10p 1n 0.5n 10p", ".TRAN 1e-11\n+ 1e-9 5e-10 1e-11 UIC"])
+@pytest.mark.parametrize("line", [".tran 10p 1n 0.5n 10p", ".TRAN 1e-11 1e-9 5e-10 1e-11 UIC"])
 def test_a_time_run_may_start_late(line):
     # Arrange
     # Act
-    why = missing(line, TIMES[50:])
+    why = missing(line, TIMES[50:], _said(51))
     # Assert
     assert why is None
 

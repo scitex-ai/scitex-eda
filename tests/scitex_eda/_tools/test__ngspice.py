@@ -40,7 +40,7 @@ def _simulator(folder, script):
     return Simulator(SimpleNamespace(ngspice=program), pdk)
 
 
-DATA = "printf ' 0 1\\n 1e-9 1\\n' > a.dat\n"
+DATA = "printf ' 0 1\\n 1e-9 1\\n' > a.dat; echo 'No. of Data Rows : 2'\n"
 TRAN = ".tran 1e-9 {} 0 1e-9"
 
 
@@ -81,7 +81,7 @@ def test_a_run_over_its_time_limit_is_refused(tmp_path):
         sim.run(tmp_path, "a", TRAN.format("1e-9"), timeout=0.2)
 
 
-SWEEP = 'for x in {}; do echo " $x 1"; done > a.dat\n'
+SWEEP = 'for x in {}; do echo " $x 1"; done > a.dat; echo "No. of Data Rows : $(wc -l < a.dat)"\n'
 
 
 def test_a_sweep_with_every_point_is_returned(tmp_path):

@@ -17,7 +17,8 @@
 - Receiver sizing accepts a size only when every mismatch draw was computed and lies inside the ramp.
 - Every simulation is checked once against its own analysis line: every planned value
   for `.dc` and `.ac`; start, end and no gap for `.tran`. One missing point is "not computed". A
-  `.dc` line with two sweeps is refused, because ngspice does not write the outer value.
+  `.dc` line with two sweeps is refused, because ngspice does not write the outer value. ngspice itself
+  has to report one finished analysis with as many rows as the file has.
 - Data of a simulation that stopped early is refused. ngspice writes the part it has, and only the
   charge pump bench checked that it was complete.
 - THIRD_PARTY.md: the licences of netgen, KLayout and numpy are stated more exactly.

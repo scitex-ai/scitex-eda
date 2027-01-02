@@ -1,4 +1,9 @@
-"""What an analysis line plans, and whether the data has all of it. Every simulation passes here once."""
+"""What an analysis line plans, and whether the data has all of it. Every simulation passes here once.
+
+Two things are not read from the deck, because comments, repeated options and included files can make
+any reader of ours wrong. ngspice says them itself in its log: how many analyses ran with how many
+rows, and the relative tolerance that decides where an .ac sweep ends.
+"""
 
 from __future__ import annotations
 
@@ -21,20 +26,40 @@ def number(text) -> float:
     return float(m[1]) * SCALE.get(m[2], 1)
 
 
+WORDS = dict(op=(0,), dc=(4, 8), ac=(4,), tran=(2, 3, 4))  # how many may follow
+
+
 def analysis(body) -> list[str]:
-    """Words of the one analysis line of a deck, without its dot."""
-    lines = re.findall(r"^\s*\.((?:op|dc|ac|tran)\b.*)$", re.sub(r"\n\+", " ", body), re.M | re.I)
-    if len(lines) != 1:
-        raise ValueError(f"the deck needs one .op, .dc, .ac or .tran line, it has {len(lines)}")
-    return lines[0].lower().split()
+    """Words of the one analysis line of a deck, without its dot. Only a plain line is accepted."""
+    lines = body.splitlines()
+    at = [k for k, x in enumerate(lines) if re.match(r"\s*\.(op|dc|ac|tran)\b", x, re.I)]
+    if len(at) != 1:
+        raise ValueError(f"the deck needs one .op, .dc, .ac or .tran line, it has {len(at)}")
+    words = lines[at[0]].lower().split()
+    words[0] = words[0][1:]
+    n = len(words) - 1 - (words[0] == "tran" and words[-1] == "uic")
+    after = next((x for x in lines[at[0] + 1 :] if x.strip() and x.lstrip()[0] != "*"), "")
+    if n not in WORDS[words[0]] or after.lstrip().startswith("+"):
+        raise ValueError(f"write the analysis in one plain line without a remark: {lines[at[0]]!r}")
+    return words
 
 
-def reltol(body) -> float:
-    """The relative tolerance of the deck. It also decides where an .ac sweep ends."""
-    m = re.findall(
-        r"^\s*\.opt\w*\b.*?\breltol\s*=\s*(\S+)", re.sub(r"\n\+", " ", body), re.M | re.I
-    )
-    return number(m[-1]) if m else 1e-3
+def ask(body) -> str:
+    """The deck, with the question for the options that ngspice used. Only the end of an .ac sweep needs it."""
+    if analysis(body)[0] != "ac":
+        return body
+    asked, n = re.subn(r"^[ \t]*run[ \t]*$", "run\noption", body, flags=re.M | re.I)
+    if n != 1:
+        raise ValueError("the control part of an .ac deck needs exactly one line 'run'")
+    return asked
+
+
+def reltol(said) -> float:
+    """The relative tolerance that ngspice used, from its answer."""
+    m = re.findall(r"^reltol\s+\(current\)\s*=\s*(\S+)\s*$", said, re.M)
+    if len(m) != 1:
+        raise ValueError("ngspice did not say its relative tolerance")
+    return float(m[0])
 
 
 def planned(words, tol=1e-3) -> np.ndarray:
@@ -90,8 +115,8 @@ def _ac(a, tol) -> np.ndarray:
     return _walk(start, lambda f: f * by, lambda f: f <= stop + by * stop * tol)
 
 
-def missing(body, axis) -> str | None:
-    """What the data lacks of the planned analysis, in words. None when it is complete.
+def missing(body, axis, said) -> str | None:
+    """What the data lacks of the planned analysis, in words. None when it is complete. said: ngspice's log.
 
     Every value of a .dc or .ac sweep has to lie where the plan puts it. The steps of a .tran run are
     free: there the times must not go back, the first and the last have to be right, and no gap may be
@@ -99,10 +124,21 @@ def missing(body, axis) -> str | None:
     with nine digits. This hides nothing, a missing stretch is a gap however many rows there are.
     """
     words = analysis(body)
+    rows = [int(n) for n in re.findall(r"^No\. of Data Rows : (\d+)\s*$", said, re.M)]
+    if len(rows) != 1:
+        return f"ngspice reports {len(rows)} finished analyses, not one"
+    if rows[0] != len(axis):
+        return f"{len(axis)} rows in the file, ngspice computed {rows[0]}"
     if words[0] == "op":
         return None if len(axis) == 1 else f"{len(axis)} of 1 points"
     if words[0] != "tran":
-        return _sweep(planned(words, reltol(body)), axis)
+        if words[0] == "dc":
+            return _sweep(planned(words), axis)
+        tol = reltol(said)  # printed with six digits
+        plans = [planned(words, tol * k) for k in (1 - 1e-5, 1, 1 + 1e-5)]
+        if len({len(p) for p in plans}) > 1:
+            raise ValueError("the .ac line ends too close to the tolerance, move its end a little")
+        return _sweep(plans[1], axis)
     step, stop, *rest = (number(w) for w in words[1:] if w != "uic")
     start = rest[0] if rest else 0.0
     largest = rest[1] if len(rest) > 1 else max(step, (stop - start) / 50)

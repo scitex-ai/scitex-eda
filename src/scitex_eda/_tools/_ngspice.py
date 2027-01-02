@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ._analysis import missing
+from ._analysis import ask, missing
 from ._run import ProgramError, run
 
 INIT = (
@@ -34,6 +34,10 @@ class Simulator:
 
         seed goes into the deck as an option: ngspice ignores "setseed" in .spiceinit.
         """
+        try:
+            body = ask(body)
+        except ValueError as e:  # without a plan nobody could say that the data is complete
+            raise SimulationError(f"{tag}: the data cannot be checked, {e}") from e
         s = Path(d) / "sim"
         if seed:
             s = s / f"mc_{tag}"
@@ -69,7 +73,7 @@ def refuse_partial(body, text, axis, log):
     if re.search(r"simulation\(s\) aborted|Timestep too small", text):
         raise SimulationError(f"the simulation broke off at {axis[-1]:g}, see {log}")
     try:
-        lack = missing(body, axis)
+        lack = missing(body, axis, text)
     except ValueError as e:  # without a plan nobody can say that the data is complete
         lack = f"it cannot be checked, {e}"
     if lack:

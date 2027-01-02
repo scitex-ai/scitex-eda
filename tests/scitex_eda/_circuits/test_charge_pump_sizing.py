@@ -16,7 +16,8 @@ def _size(folder, voltages):
     """Both currents are exactly right at every voltage that the program writes."""
     program = folder / "ngspice"
     program.write_text(
-        f'#!/bin/sh\nfor v in {voltages}; do echo " $v 1e-4"; done > "${{2%.spice}}.dat"\n'
+        f'#!/bin/sh\nf="${{2%.spice}}.dat"\nfor v in {voltages}; do echo " $v 1e-4"; done > "$f"\n'
+        'echo "No. of Data Rows : $(wc -l < "$f")"\n'
     )
     program.chmod(0o755)
     plain = SimpleNamespace(model_lines=lambda tc, corner: "", env=lambda tc: {})
