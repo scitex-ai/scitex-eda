@@ -3,10 +3,9 @@
 import numpy as np
 import pytest
 
-from scitex_eda._tools._analysis import analysis, missing, number, points
+from scitex_eda._tools._analysis import analysis, missing, number, planned
 
 MEASURED = {
-    ".op": 1,
     ".dc V1 0.4 1.4 0.25": 5,
     ".dc V1 0 1 0.3": 4,
     ".dc V1 0 1 0.1": 11,
@@ -16,7 +15,6 @@ MEASURED = {
     ".dc V1 0.3 1.3 0.0999999": 11,
     ".dc V1 0 1 0.3333333333": 4,
     ".dc V1 1 1 0.1": 1,
-    ".dc V1 0 1 0.5 V2 0 1 0.25": 15,
     ".ac dec 10 1 1000": 31,
     ".ac dec 10 1 2000": 34,
     ".ac dec 7 3 5000": 23,
@@ -34,20 +32,108 @@ def test_the_planned_number_is_what_ngspice_writes(line, rows):
     # Arrange
     words = analysis(f"R1 a 0 1k\n{line}\n.end")
     # Act
-    n = points(words)
+    n = len(planned(words))
     # Assert
     assert n == rows
 
 
-@pytest.mark.parametrize("line, rows", MEASURED.items())
-@pytest.mark.parametrize("off", [-1, 1])
-def test_one_point_less_or_more_is_not_complete(line, rows, off):
+@pytest.mark.parametrize("line", MEASURED)
+def test_the_planned_values_are_complete(line):
     # Arrange
-    axis = np.zeros(rows + off)
+    axis = np.array([float(f"{x:.8e}") for x in planned(analysis(line))])
     # Act
     why = missing(line, axis)
     # Assert
-    assert why == f"{rows + off} of {rows} points"
+    assert why is None
+
+
+def _shorter(x):
+    return x[:-1]
+
+
+def _longer(x):
+    return np.append(x, x[-1])
+
+
+def _last_missing_and_one_twice(x):
+    return np.append(x[:-1], x[-2])
+
+
+def _first_missing_and_one_twice(x):
+    return np.insert(x[1:], 0, x[1])
+
+
+def _two_exchanged(x):
+    return np.concatenate([x[1::-1], x[2:]])
+
+
+@pytest.mark.parametrize("line", [k for k, n in MEASURED.items() if n > 1])
+@pytest.mark.parametrize(
+    "spoil",
+    [_shorter, _longer, _last_missing_and_one_twice, _first_missing_and_one_twice, _two_exchanged],
+)
+def test_a_spoiled_sweep_is_not_complete(line, spoil):
+    # Arrange
+    axis = spoil(planned(analysis(line)))
+    # Act
+    why = missing(line, axis)
+    # Assert
+    assert why is not None
+
+
+WRITTEN = {  # what ngspice 41 and 42 wrote
+    ".ac dec 3 1 2000": "1 2.32691817 5.41454816 12.5992105 29.3173318 68.2190321 158.740105 "
+    "369.375235 859.505945 2000",
+    ".ac dec 7 3 50": "3 4.26434515 6.06154651 8.61617549 12.2474487 17.4091162 24.74616 "
+    "35.1753891 50",
+    ".ac oct 3 1 9": "1 1.25992105 1.58740105 2 2.5198421 3.1748021 4 5.0396842 6.34960421 8",
+    ".ac lin 5 1 100": "1 25.75 50.5 75.25 100",
+}
+
+
+@pytest.mark.parametrize("line, values", WRITTEN.items())
+def test_written_frequencies_are_the_planned_ones(line, values):
+    # Arrange
+    axis = np.array(values.split(), float)
+    # Act
+    why = missing(line, axis)
+    # Assert
+    assert why is None
+
+
+@pytest.mark.parametrize("rows, why", [(0, "0 of 1 points"), (1, None), (2, "2 of 1 points")])
+def test_an_operating_point_is_one_row(rows, why):
+    # Arrange
+    # Act
+    got = missing(".op", np.zeros(rows))
+    # Assert
+    assert got == why
+
+
+@pytest.mark.parametrize(
+    "line, words",
+    [
+        (".dc V1 0 1 0.5 V2 0 1 0.5", "two sweeps"),
+        ("R1 a 0 1", "needs one"),
+        (".op\n.dc V1 0 1 0.1", "needs one"),
+        (".control\ntran 1n 1u\n.endc", "needs one"),
+    ],
+)
+def test_a_deck_that_cannot_be_checked_is_refused(line, words):
+    # Arrange
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match=words):
+        missing(line, np.zeros(9))
+
+
+def test_steps_finer_than_the_digits_are_refused():
+    # Arrange
+    line = ".dc V1 1 1.00000001 1e-9"
+    # Act
+    why = missing(line, planned(analysis(line)))
+    # Assert
+    assert "nine digits" in why
 
 
 TIMES = np.linspace(0, 1e-9, 101)
@@ -62,7 +148,9 @@ TIMES = np.linspace(0, 1e-9, 101)
         (TIMES[2:], "it starts"),
         (np.delete(TIMES, 50), "times are missing"),
         (TIMES[::-1], "it stopped"),
-        (np.append(TIMES[:60], TIMES[40:]), "times are missing"),
+        (np.append(TIMES[:60], TIMES[40:]), "the times go back"),
+        (np.insert(TIMES, 50, TIMES[50]), None),
+        (np.insert(np.delete(TIMES, 50), 49, TIMES[49]), "times are missing"),
     ],
 )
 def test_a_time_run_needs_both_ends_and_no_gap(axis, words):
@@ -80,15 +168,6 @@ def test_a_time_run_may_start_late(line):
     why = missing(line, TIMES[50:])
     # Assert
     assert why is None
-
-
-@pytest.mark.parametrize("deck", ["R1 a 0 1", ".op\n.dc V1 0 1 0.1", ".control\ntran 1n 1u\n.endc"])
-def test_a_deck_without_one_clear_plan_is_refused(deck):
-    # Arrange
-    # Act
-    # Assert
-    with pytest.raises(ValueError, match="needs one"):
-        missing(deck, TIMES)
 
 
 @pytest.mark.parametrize(

@@ -40,18 +40,26 @@ def test_complete_sweeps_choose_a_size(tmp_path):
     assert params is not None
 
 
-def test_sweeps_without_the_last_point_choose_no_size(tmp_path):
+SPOILED = {
+    "0.4 0.65 0.9 1.15": "4 of 5 points",
+    "0.65 0.9 1.15 1.4": "4 of 5 points",
+    "0.4 0.65 0.9 1.15 1.15": "point 5 is at 1.15, not at 1.4",
+}
+
+
+@pytest.mark.parametrize("voltages", SPOILED)
+def test_sweeps_without_an_end_choose_no_size(tmp_path, voltages):
     # Arrange
     # Act
-    params, _ = _size(tmp_path, "0.4 0.65 0.9 1.15")
+    params, _ = _size(tmp_path, voltages)
     # Assert
     assert params is None
 
 
-@pytest.mark.parametrize("voltages", ["0.4 0.65 0.9 1.15", "0.65 0.9 1.15 1.4"])
-def test_the_log_says_how_many_points_are_there(tmp_path, voltages):
+@pytest.mark.parametrize("voltages, words", SPOILED.items())
+def test_the_log_says_what_is_missing(tmp_path, voltages, words):
     # Arrange
     # Act
     _, said = _size(tmp_path, voltages)
     # Assert
-    assert any("4 of 5 points" in x for x in said)
+    assert any(words in x for x in said)

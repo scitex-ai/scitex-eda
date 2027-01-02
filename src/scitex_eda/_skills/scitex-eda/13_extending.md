@@ -22,5 +22,5 @@ need new values too. Flow, checks, benches and results stay as they are.
 Only SKY130 (variant A) has been run.
 
 **One analysis per deck.** A bench writes exactly one `.op`, `.dc`, `.ac` or `.tran` line with a dot.
-The simulator call reads from it how much data has to come. Less data, or no such line, is
-"not computed".
+The simulator call reads from it how much data has to come. Less data, no such line, or a `.dc`
+line with two sweeps is "not computed".
