@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- Oscillator: a ring that runs above about 1.1 GHz and needs some time to settle was reported as "no
+  oscillation". It is now measured with a finer step over the same time. The log says "no steady
+  oscillation measured" when nothing could be measured.
+
 ## [0.2.2] - 2027-01-02
 
 - Sizing: wire capacitance given for a net that the circuit does not have is ignored. Such a net
