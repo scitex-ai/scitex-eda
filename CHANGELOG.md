@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2027-01-02
+
 - Oscillator: a ring that runs above about 1.1 GHz and needs some time to settle was reported as "no
   oscillation". It is now measured with a finer step over the same time. The log says "no steady
   oscillation measured" when nothing could be measured.
