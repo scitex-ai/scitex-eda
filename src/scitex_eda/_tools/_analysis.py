@@ -8,7 +8,9 @@ import re
 import numpy as np
 
 SCALE = dict(t=1e12, g=1e9, meg=1e6, k=1e3, m=1e-3, u=1e-6, n=1e-9, p=1e-12, f=1e-15)
-DC_SLACK = 2.3e-13  # how far over its end ngspice lets a sweep run because of rounding
+DC_SLACK = 1e3 * np.finfo(float).eps  # dctrcurv.c: how far over its end a sweep may run
+ZERO_C = 273.15
+MOST = 10**6  # points of one sweep
 
 
 def number(text) -> float:
@@ -27,25 +29,65 @@ def analysis(body) -> list[str]:
     return lines[0].lower().split()
 
 
-def planned(words) -> np.ndarray:
-    """Every sweep value that a .dc or .ac line has to give. Rules measured on ngspice 41 and 42."""
-    kind, *a = words
-    if kind == "dc":
-        if len(a) != 4:  # ngspice writes the inner value only: no one could see a wrong outer one
-            raise ValueError(
-                "a .dc line with two sweeps cannot be checked, use one deck per outer value"
-            )
-        start, stop, step = map(number, a[1:])
-        return start + step * np.arange(
-            math.floor((stop - start) / step + DC_SLACK / abs(step)) + 1
+def reltol(body) -> float:
+    """The relative tolerance of the deck. It also decides where an .ac sweep ends."""
+    m = re.findall(
+        r"^\s*\.opt\w*\b.*?\breltol\s*=\s*(\S+)", re.sub(r"\n\+", " ", body), re.M | re.I
+    )
+    return number(m[-1]) if m else 1e-3
+
+
+def planned(words, tol=1e-3) -> np.ndarray:
+    """Every value of a .dc or .ac sweep, by the loops of ngspice (dctrcurv.c, acan.c; 41 and 42 are alike)."""
+    return _dc(words[1:]) if words[0] == "dc" else _ac(words[1:], tol)
+
+
+def _walk(x, step, goes_on) -> np.ndarray:
+    """x, step(x), step(step(x)), ... like the simulator, with its rounding."""
+    out = []
+    while goes_on(x):
+        out.append(x)
+        x = step(x)
+        if len(out) > MOST:
+            raise ValueError(f"the sweep has more than {MOST} points")
+    return np.array(out)
+
+
+def _dc(a) -> np.ndarray:
+    if len(a) != 4:  # ngspice writes the inner value only: no one could see a wrong outer one
+        raise ValueError(
+            "a .dc line with two sweeps cannot be checked, use one deck per outer value"
         )
-    n, (start, stop) = int(a[1]), map(number, a[2:4])
+    start, stop, step = map(number, a[1:])
+    if not step:
+        raise ValueError("the step of the .dc line is zero")
+    shift = ZERO_C if a[0] == "temp" else 0.0  # a temperature is swept in kelvin
+    sign = math.copysign(1, step)
+    x = _walk(start + shift, lambda x: x + step, lambda x: sign * (x - shift - stop) <= DC_SLACK)
+    return x - shift
+
+
+def _ac(a, tol) -> np.ndarray:
+    n, (start, stop) = max(int(a[1]), 1), map(number, a[2:4])
     if a[0] == "lin":
-        return np.linspace(start, stop, n)
-    steps = math.floor(n * math.log(stop / start, dict(dec=10, oct=2)[a[0]]) + 1e-9)
+        if n == 2:
+            raise ValueError("ngspice computes only the first of the two points of .ac lin 2")
+        if n == 1:
+            return np.array([start])
+        by = (stop - start) / (n - 1)
+        if by <= 0:
+            raise ValueError("the .ac line does not go upwards")
+        return _walk(start, lambda f: f + by, lambda f: f <= stop + by * tol)
+    if not 0 < start < stop:
+        raise ValueError("the .ac line does not go upwards from above zero")
     if a[0] == "oct":
-        return start * 2.0 ** (np.arange(steps + 1) / n)
-    return np.geomspace(start, stop, steps + 1)  # ngspice stretches the steps to end at stop
+        by = math.exp(math.log(2) / n)
+    else:  # dec: the steps are stretched to end at stop
+        steps = math.floor(abs(math.log10(stop / start)) * n)
+        if not steps:
+            raise ValueError("the range of the .ac dec line is shorter than one step")
+        by = math.exp(math.log(stop / start) / steps)
+    return _walk(start, lambda f: f * by, lambda f: f <= stop + by * stop * tol)
 
 
 def missing(body, axis) -> str | None:
@@ -60,7 +102,7 @@ def missing(body, axis) -> str | None:
     if words[0] == "op":
         return None if len(axis) == 1 else f"{len(axis)} of 1 points"
     if words[0] != "tran":
-        return _sweep(planned(words), axis)
+        return _sweep(planned(words, reltol(body)), axis)
     step, stop, *rest = (number(w) for w in words[1:] if w != "uic")
     start = rest[0] if rest else 0.0
     largest = rest[1] if len(rest) > 1 else max(step, (stop - start) / 50)
@@ -80,11 +122,12 @@ def missing(body, axis) -> str | None:
 def _sweep(plan, axis) -> str | None:
     if len(axis) != len(plan):
         return f"{len(axis)} of {len(plan)} points"
-    digits = 1e-8 * np.abs(plan).max()  # the data has nine digits
-    slack = digits + 1e-3 * (np.abs(np.diff(plan)).min() if len(plan) > 1 else 0)
-    if len(plan) > 1 and np.abs(np.diff(plan)).min() < 3 * digits:
+    digits = 1e-8 * np.abs(plan)  # the data has nine digits
+    gap = np.abs(np.diff(plan))
+    near = np.minimum(np.append(gap, np.inf), np.insert(gap, 0, np.inf)) if len(gap) else 0 * plan
+    if len(gap) and (near < 3 * digits).any():
         return "its steps are finer than the nine digits of the data"
-    off = np.flatnonzero(np.abs(axis - plan) > slack)
+    off = np.flatnonzero(np.abs(axis - plan) > digits + 1e-3 * near)
     return (
         f"point {off[0] + 1} is at {axis[off[0]]:g}, not at {plan[off[0]]:g}" if len(off) else None
     )

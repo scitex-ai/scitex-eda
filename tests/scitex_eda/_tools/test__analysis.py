@@ -1,9 +1,12 @@
 """The plan of every kind of analysis. The numbers of points were measured on ngspice 41 and 42."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from scitex_eda._tools._analysis import analysis, missing, number, planned
+from scitex_eda._tools._analysis import analysis, missing, number, planned, reltol
 
 MEASURED = {
     ".dc V1 0.4 1.4 0.25": 5,
@@ -99,6 +102,42 @@ def test_written_frequencies_are_the_planned_ones(line, values):
     why = missing(line, axis)
     # Assert
     assert why is None
+
+
+# Ends just below, on and just above a step and its tolerance: line, option, rows and last value of ngspice 41 and 42
+ENDS = json.loads(
+    (Path(__file__).parents[1] / "fixtures" / "recorded" / "sweep_ends.json").read_text()
+)
+
+
+@pytest.mark.parametrize("line, option, rows, last", ENDS)
+def test_a_sweep_ends_where_ngspice_ends_it(line, option, rows, last):
+    # Arrange
+    words = analysis(line)
+    # Act
+    plan = planned(words, reltol(option))
+    # Assert
+    assert (len(plan), plan[-1]) == (rows, pytest.approx(last, rel=1e-8, abs=1e-12))
+
+
+def test_an_end_just_below_a_step_still_includes_it():
+    # Arrange
+    line, steps = ".ac oct 3 1 7.995", 2.0 ** (np.arange(10) / 3)
+    # Act
+    found = [missing(line, steps), missing(line, steps[:-1])]
+    # Assert
+    assert found == [None, "9 of 10 points"]
+
+
+@pytest.mark.parametrize(
+    "line", [".ac lin 2 1 7", ".ac dec 1 1 5", ".ac dec 10 5 5", ".ac oct 3 0 9", ".dc V1 0 1 0"]
+)
+def test_a_sweep_that_ngspice_cannot_give_is_refused(line):
+    # Arrange
+    # Act
+    # Assert
+    with pytest.raises(ValueError):
+        planned(analysis(line))
 
 
 @pytest.mark.parametrize("rows, why", [(0, "0 of 1 points"), (1, None), (2, "2 of 1 points")])
