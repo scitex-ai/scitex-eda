@@ -10,13 +10,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import _pex, _physical
+from ._bench._common import not_computed
 from ._circuits import Context, get_circuit
 from ._pdk import get_pdk
 from ._requirements import PEX_LIMIT, POINT, SEARCH, load_frozen
 from ._result import SCHEMA, Result, describe, judge
 from ._toolchain import check_toolchain
 from ._tools._config import ToolchainError, load_toolchain
-from ._tools._ngspice import Simulator
+from ._tools._ngspice import SimulationError, Simulator
 
 VCTL = [0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.5, 1.8]
 
@@ -67,12 +68,13 @@ def _met(values) -> bool:
 
 
 def _bench(ctx, d, tag, net, point):
-    """Run the independent bench. A netlist that cannot be measured is a miss, not a crash."""
+    """Run the independent bench. When it does not finish, its targets are "not computed": no crash, no miss."""
     try:
         return ctx.circuit.bench(ctx.sim, d, tag, net, ctx.targets, ctx.conditions, point)
     except Exception as e:  # noqa: BLE001  the reason is kept in the result
         ctx.log("  bench", tag, "failed:", repr(e)[:200])
         blank = dict(name="bench", value=None, op=">=", limit=0, unit="", met=False)
+        blank = not_computed(blank, repr(e)[:300])
         left_out = ["every target (the bench did not finish)"]
         return dict(error=repr(e)[:300], checks=[blank], not_checked=left_out)
 
@@ -86,15 +88,29 @@ def _run_corners(ctx, d, net) -> dict:
     for c in ctx.corners:
         x = dict(c, **res[c["name"]])
         x["values_met"] = x["met"] = _met(x)
+        lost = _lost(x)
         if ctx.circuit.sweep:
             x.update(_sweep(ctx, d, f"{c['name']}_curve", net, c))
             if c["judge"] == "tuning_range":
                 x["met"] = x["covers_target"]
+                lost = None if x["met"] else _lost_curve(x)
+        if lost:
+            x["not_computed"] = lost
         out[c["name"]] = x
-        ctx.log(
-            "  corner", c["name"], _short(x), "met" if x["met"] else "missed", f"({c['judge']})"
-        )
+        word = "met" if x["met"] else "not computed" if lost else "missed"
+        ctx.log("  corner", c["name"], _short(x), word, f"({c['judge']})")
     return out
+
+
+def _lost(values):
+    """Why a value was not computed. None when every simulation finished."""
+    return next((c["not_computed"] for c in values["checks"] if c.get("not_computed")), None)
+
+
+def _lost_curve(x):
+    """A tuning curve with holes cannot prove that the target is out of reach."""
+    lost = x.get("curve_not_computed")
+    return lost and "; ".join(f"control voltage {v} V: {why}" for v, why in lost.items())
 
 
 def _sweep(ctx, d, tag, net, point):
@@ -105,13 +121,21 @@ def _sweep(ctx, d, tag, net, point):
 
 
 def _short(values) -> str:
-    return ", ".join(f"{c['name']} {c['value']} {c['unit']}".strip() for c in values["checks"])
+    return ", ".join(
+        f"{c['name']} {'not computed' if c.get('not_computed') else c['value']} {c['unit']}".strip()
+        for c in values["checks"]
+    )
 
 
 def _run_round(ctx, d, guard, limit):
     """One round. Returns (record, guard, final?)."""
     d.mkdir(parents=True)
-    params, guard, table = ctx.circuit.size(ctx, d / "sizing", guard)
+    try:
+        params, guard, table = ctx.circuit.size(ctx, d / "sizing", guard)
+    except SimulationError as e:
+        ctx.log("  sizing failed:", e)
+        h = dict(params=None, tried=0, guard=dict(guard), sizes_not_computed=1)
+        return dict(h, stopped=f"the sizing was not computed: {e}"), guard, True
     (d / "sizing.json").write_text(json.dumps(table, indent=1))
     if (
         params is not None
@@ -121,7 +145,13 @@ def _run_round(ctx, d, guard, limit):
         )  # hundreds of small files; the table is kept
     h = dict(params=params, tried=len(table), guard=dict(guard))
     if params is None:
-        return dict(h, stopped="no size meets the targets before layout"), guard, True
+        lost = sum("why" in row for row in table)
+        why = "no size meets the targets before layout"
+        if lost:
+            h["sizes_not_computed"] = lost
+            first = next(row["why"] for row in table if "why" in row)
+            why += f"; {lost} of {len(table)} sizes could not be simulated, first: {first}"
+        return dict(h, stopped=why), guard, True
     ctx.log("  chosen", {k: v for k, v in params.items() if v != ctx.start.get(k)})
     h["physical"] = ph = _physical.build(ctx, d, params, limit)
     if not ph["ok"]:
@@ -144,13 +174,16 @@ def _run_round(ctx, d, guard, limit):
     elif ctx.circuit.verify and "error" not in h["after_layout"]:
         left_out = h["after_layout"].setdefault("not_checked", [])
         if not any(x.startswith("random device mismatch") for x in left_out):
-            left_out.append("random device mismatch (a target was missed before)")
+            left_out.append("random device mismatch (a target was not met before)")
     if good:
         h["corners"] = _run_corners(ctx, d, net)
         good = all(x["met"] for x in h["corners"].values() if x["judge"] != "report")
     h["met"] = good
     if not good:
-        guard = ctx.circuit.learn(ctx, guard, dict(h, folder=d))
+        try:
+            guard = ctx.circuit.learn(ctx, guard, dict(h, folder=d))
+        except SimulationError as e:  # the next round starts from what was known before
+            ctx.log("  learning from this round failed:", e)
     return h, guard, good
 
 
@@ -235,6 +268,7 @@ def _assemble(req, ctx, rounds, faults, tools, limit) -> dict:
         final_round=last["round"],
         params=last["params"],
         stopped=last.get("stopped"),
+        sizes_not_computed=last.get("sizes_not_computed", 0),
     )
     r["verdict"], r["reason"] = judge(r)
     return r

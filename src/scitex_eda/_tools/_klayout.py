@@ -6,7 +6,7 @@ import collections
 import re
 from pathlib import Path
 
-from ._run import run
+from ._run import ProgramError, run
 
 
 def read_drc(report: Path, min_rules: int) -> dict:
@@ -29,5 +29,8 @@ def drc(tc, pdk, d: Path, name: str) -> dict:
     cmd = [tc.klayout, "-b", "-r", pdk.klayout_deck(tc)]
     for k, v in args.items():
         cmd += ["-rd", f"{k}={v}"]
-    run(cmd, d, "2_drc_klayout.log", env=pdk.env(tc))
+    try:
+        run(cmd, d, "2_drc_klayout.log", env=pdk.env(tc))
+    except ProgramError:  # its report may be cut: that is "not run", never "no errors"
+        report.unlink(missing_ok=True)
     return read_drc(report, pdk.klayout_min_rules)

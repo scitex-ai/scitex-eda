@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-from ._common import check, control, dut, tran
+from .._tools._ngspice import SimulationError
+from ._common import check, control, dut, not_computed, tran
 
 RAMPS = (1e-7, 1e-6, 1e-5)  # supply ramps of the start-up test, s
 NOT_CHECKED = dict(
@@ -22,13 +22,13 @@ def full_sweep(v, targets):
     """Refuse a sweep that does not cover the output range: a part of it must not be judged as the whole."""
     v = np.atleast_1d(v)
     if v[0] > targets["v_lo_v"] + 1e-6 or v[-1] < targets["v_hi_v"] - 1e-6:
-        raise RuntimeError(f"the output sweep stopped: it covers {v[0]:g} to {v[-1]:g} V only")
+        raise SimulationError(f"the output sweep stopped: it covers {v[0]:g} to {v[-1]:g} V only")
 
 
 def full_time(t, tstop, name):
     """Refuse a run that ended early. Its missing part must not count as zero charge or a steady current."""
     if t[-1] < tstop * (1 - 1e-4):
-        raise RuntimeError(f"{name}: the simulation stopped at {t[-1]:g} s of {tstop:g} s")
+        raise SimulationError(f"{name}: the simulation stopped at {t[-1]:g} s of {tstop:g} s")
 
 
 def sweep_ends(targets, vdd, step=0.05):
@@ -106,12 +106,15 @@ def measure_random(sim, d, netfile, targets, cond, point, runs=40, jobs=2):
     """Share of seeded mismatch draws whose UP/DOWN difference stays within mismatch_max over the output range.
 
     The mismatch models exist for the typical process only, so the requirements must name corner tt.
-    A draw that cannot be simulated counts as outside. 40 draws give a share to about 8 % (1 s.e.).
+    A draw that cannot be simulated never counts as within. When such draws could decide the verdict,
+    the share is not computed; it is not a miss. 40 draws give a share to about 8 % (1 s.e.).
     """
     vdd = point["vdd_v"]
     head = [dut(netfile, "charge_pump"), f"Vdd vdd 0 {vdd}\nIref vdd iref {cond['iref_ua']}u"]
     lo, hi = targets["v_lo_v"], targets["v_hi_v"]
     sweep = f".dc Vo {lo} {hi} {sweep_step(lo, hi)!r}"
+
+    lost = []
 
     def one(seed):
         cur = {}
@@ -126,7 +129,8 @@ def measure_random(sim, d, netfile, targets, cond, point, runs=40, jobs=2):
                 )[:2]
                 full_sweep(v, targets)
                 cur[st] = i if st == "up" else -i
-        except (RuntimeError, subprocess.TimeoutExpired):
+        except RuntimeError as e:
+            lost.append(f"draw {seed}: {e}"[:200])
             return None
         u, n = cur["up"], cur["down"]
         if (u <= 0).any() or (n <= 0).any():  # a current that is off or flows the wrong way
@@ -137,16 +141,20 @@ def measure_random(sim, d, netfile, targets, cond, point, runs=40, jobs=2):
         v = list(ex.map(one, range(1, runs + 1)))
     x = [a for a in v if a is not None]
     within = sum(a <= targets["mismatch_max"] * 100 for a in x)
-    share = within / runs * 100
+    share, least = within / runs * 100, targets["mismatch_yield_min"] * 100
+    c = check("mismatch yield", share, ">=", least, "%")
+    if lost and not c["met"] and (within + len(lost)) / runs * 100 >= least:
+        c = not_computed(c, f"{len(lost)} of {runs} draws could not be simulated, first: {lost[0]}")
     return dict(
         corner="tt",
         runs=runs,
         failed=runs - len(x),
+        not_simulated=len(lost),
         within=within,
         median_pct=float(np.median(x)) if x else None,
         max_pct=max(x) if x else None,
         values=x,
-        checks=[check("mismatch yield", share, ">=", targets["mismatch_yield_min"] * 100, "%")],
+        checks=[c],
     )
 
 

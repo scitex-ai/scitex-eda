@@ -47,11 +47,11 @@ def check_toolchain(pdk: str = "sky130A") -> ToolchainReport:
             rep.versions["magic"] = ".".join(map(str, _magic.read_version(log)))
         except ToolchainError as e:
             rep.problems.append(str(e))
-        out = run([tc.klayout, "-v"], d, "klayout.log", timeout=60)
+        out = run([tc.klayout, "-v"], d, "klayout.log", timeout=60, check=False)
         rep.versions["klayout"] = _first(r"KLayout ([\d.]+)", out)
-        out = run([tc.ngspice, "-v"], d, "ngspice.log", timeout=60)
+        out = run([tc.ngspice, "-v"], d, "ngspice.log", timeout=60, check=False)
         rep.versions["ngspice"] = _first(r"ngspice-(\S+)", out)
-        out = run([tc.netgen, "-batch", "quit"], d, "netgen.log", timeout=60)
+        out = run([tc.netgen, "-batch", "quit"], d, "netgen.log", timeout=60, check=False)
         rep.versions["netgen"] = _first(r"Netgen ([\d.]+)", out)
     rep.problems += [
         f"{k}: version not readable" for k, v in rep.versions.items() if v == "unknown"

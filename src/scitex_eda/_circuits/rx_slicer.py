@@ -127,7 +127,11 @@ def _accept(ctx, q, p, guard, at_corner):
 
 
 def size(ctx, d, guard):
-    """Grid, then mismatch simulations of the chosen size before layout; the next size if it misses."""
+    """Grid, then mismatch simulations of the chosen size before layout; the next size if it misses.
+
+    A size is only accepted when every draw was computed and lies inside the offset ramp. A size with
+    missing draws is left out: it neither passes nor says anything about the other sizes.
+    """
     if not guard and ctx.search.get("wire_guess_ff"):
         # typical wire capacitance of earlier layouts, and the delay margin they needed: saves a round
         guard = dict(wire=dict(ctx.search["wire_guess_ff"]), delay=0.93)
@@ -142,7 +146,11 @@ def size(ctx, d, guard):
         mc = _mismatch(ctx, d.parent / f"precheck{k}", net)
         sigma = mc["sigma_mv"]
         ctx.log("  offset sigma before layout", sigma, "mV")
-        if sigma and sigma * guard.get("sigma_ratio", 1) <= 0.95 * limit:
+        if why := mc["checks"][0].get("not_computed"):
+            good.pop(0)["why"] = why
+            ctx.log("  sizing:", why)
+            continue
+        if sigma and not mc["outside_ramp"] and sigma * guard.get("sigma_ratio", 1) <= 0.95 * limit:
             return p, dict(guard, sigma_pre=sigma), rows
         guard = dict(guard, sigma=0.97 * estimate_sigma(p, ctx.pdk) / (0.92 * limit))
         good = [r for r in good if _accept(ctx, r["quick"], r["params"], guard, False)]
@@ -159,7 +167,8 @@ def _mismatch(ctx, d, net):
 def verify(ctx, d, net, guard):
     """Mismatch of the extracted netlist belongs to the target."""
     mc = _mismatch(ctx, d, net)
-    if not all(c["met"] for c in mc["checks"]) and mc["sigma_mv"] and guard.get("sigma_pre"):
+    missed = any(not c["met"] and not c.get("not_computed") for c in mc["checks"])
+    if missed and mc["sigma_mv"] and guard.get("sigma_pre"):
         guard = dict(guard, sigma_ratio=mc["sigma_mv"] / guard["sigma_pre"])
     return mc, guard
 

@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+from .._tools._ngspice import SimulationError
 from ._common import band, check, dut, tran
 
 POINTS = 4000
@@ -75,8 +76,14 @@ def reachable(vctl, vdd) -> list:
 def sweep(sim, d, tag, netfile, targets, cond, point, vctl, jobs=2):
     """Tuning curve {control voltage: MHz or None} and whether its range contains the target."""
 
+    lost = {}  # not the same as None, "does not oscillate"
+
     def one(v):
-        o = oscillate(sim, d, f"{tag}_v{v}", netfile, v, cond["load_ff"], point)
+        try:
+            o = oscillate(sim, d, f"{tag}_v{v}", netfile, v, cond["load_ff"], point)
+        except SimulationError as e:
+            lost[str(v)] = str(e)[:200]
+            return None
         return round(o["f"] / 1e6, 2) if o else None
 
     vctl = reachable(vctl, point["vdd_v"])
@@ -84,4 +91,5 @@ def sweep(sim, d, tag, netfile, targets, cond, point, vctl, jobs=2):
         f = list(ex.map(one, vctl))
     seen = [x for x in f if x]
     covers = bool(seen) and min(seen) <= targets["f_mhz"] <= max(seen)
-    return dict(curve_mhz=dict(zip(map(str, vctl), f)), covers_target=covers)
+    r = dict(curve_mhz=dict(zip(map(str, vctl), f)), covers_target=covers)
+    return dict(r, curve_not_computed=lost) if lost else r
