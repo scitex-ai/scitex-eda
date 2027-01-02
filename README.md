@@ -77,6 +77,8 @@ Every number comes from the layout after extraction. It is simulation, not silic
   DRC and LVS and all planted faults found.
 - **Oscillators**: the frequency is at 0.9 V control voltage. At the corners the
   target has to lie inside the tuning range (0.6 V up to the supply).
+  "No steady oscillation measured" in the log of a run means that the bench got no
+  frequency for that size. It does not prove that the ring stands still.
 - **Charge pumps**: largest difference of up and down current from 0.4 to 1.4 V
   output. These examples set no target for start-up, short pulses or random
   mismatch, so those three were not checked.
