@@ -1,6 +1,7 @@
 """The plan of every kind of analysis. The numbers of points were measured on ngspice 41 and 42."""
 
 import json
+import random
 from pathlib import Path
 
 import numpy as np
@@ -223,6 +224,20 @@ def test_an_end_at_the_edge_of_the_tolerance_is_refused():
         ".dc V1 0 1 0.5;V2 0 1 0.5",
         ".tran 1n 1u ; remark",
         ".op ; remark",
+        ".op;remark",
+        ".op$remark",
+        ".dc;V1 0 1 0.5",
+        ".ac",
+        ".ac foo 10 1 1000",
+        ".ac dec 0 1 1000",
+        ".ac dec 1_0 1 1000",
+        ".ac dec 10 1a 1000",
+        ".ac dec 10 1 1000mil",
+        ".ac dec 10 1e-300 1e300",
+        ".dc V1 0 1 \u0661",
+        ".tran uic 1n 1u",
+        ".tran 1n 1u 2u",
+        ".tran 0 1u",
     ],
 )
 def test_an_analysis_that_is_not_one_plain_line_is_refused(line):
@@ -251,7 +266,9 @@ def test_only_an_ac_deck_is_changed():
     assert asked == deck
 
 
-@pytest.mark.parametrize("rows, why", [(0, "0 of 1 points"), (1, None), (2, "2 of 1 points")])
+@pytest.mark.parametrize(
+    "rows, why", [(0, "rows are empty or not numbers"), (1, None), (2, "2 of 1 points")]
+)
 def test_an_operating_point_is_one_row(rows, why):
     # Arrange
     # Act
@@ -312,6 +329,14 @@ def test_a_time_run_needs_both_ends_and_no_gap(axis, words):
     assert why is None if words is None else why.startswith(words)
 
 
+def test_a_time_run_with_two_numbers_only_is_read():
+    # Arrange
+    # Act
+    why = missing(".tran 10p 1n", TIMES, _said(101))
+    # Assert
+    assert why is None
+
+
 @pytest.mark.parametrize("line", [".tran 10p 1n 0.5n 10p", ".TRAN 1e-11 1e-9 5e-10 1e-11 UIC"])
 def test_a_time_run_may_start_late(line):
     # Arrange
@@ -330,3 +355,123 @@ def test_numbers_are_read_with_units(text, value):
     got = number(text)
     # Assert
     assert got == pytest.approx(value)
+
+
+WORDS = [
+    ".op",
+    ".dc",
+    ".ac",
+    ".tran",
+    ".AC",
+    ".Dc",
+    ".options",
+    "op",
+    ".",
+    "",
+    "dec",
+    "oct",
+    "lin",
+    "uic",
+    "temp",
+]
+WORDS += [
+    "V1",
+    "r.x1",
+    "0",
+    "1",
+    "-1",
+    "5",
+    "10",
+    "1e3",
+    "1n",
+    "1u",
+    "2meg",
+    "0.1",
+    "-0.1",
+    "1.",
+    ".5",
+    "1e-9",
+    "8",
+]
+WORDS += [
+    "1e999",
+    "1e-999",
+    "nan",
+    "inf",
+    "1_0",
+    "1..2",
+    "--1",
+    "1e",
+    "1mil",
+    "1a",
+    "{f}",
+    "'x'",
+    "(",
+    "\u0661",
+    "\x00",
+]
+WORDS += ["9" * 5000, "99999999", "9999999", "reltol=0.1", "*", "+"]
+GLUE = [
+    " ",
+    " ",
+    " ",
+    " ",
+    " ",
+    " ",
+    "  ",
+    "\t",
+    "",
+    ";",
+    " ; ",
+    "$",
+    " $ ",
+    "\n",
+    "\n+",
+    "\r\n",
+    "\x0b",
+    "\x0c",
+    "\u2028",
+    ",",
+]
+GOOD = [
+    ".op",
+    ".dc V1 0 1 0.1",
+    ".ac dec 10 1 1000",
+    ".ac oct 3 1 9",
+    ".ac lin 5 1 100",
+    ".tran 1n 1u 0 1n uic",
+]
+
+
+def _broken_line(k):
+    """Words in any order, or a good line with one or two characters changed, added or lost."""
+    r = random.Random(k)
+    if k % 2:
+        return "".join(x for _ in range(r.randint(1, 8)) for x in (r.choice(WORDS), r.choice(GLUE)))
+    line = r.choice(GOOD)
+    for _ in range(r.randint(1, 2)):
+        at = r.randrange(len(line) + 1)
+        line = line[:at] + r.choice([*GLUE, *WORDS, "x", "-", "."]) + line[at + r.randint(0, 2) :]
+    return line
+
+
+@pytest.mark.parametrize("first", range(0, 1000, 100))
+def test_a_broken_line_gives_a_plan_or_the_refusal(first):
+    # Arrange
+    other = []
+    # Act
+    for line in map(_broken_line, range(first, first + 100)):
+        for step in (
+            lambda x: planned(analysis(x)),
+            lambda x: ask(x + "\n.control\nrun\n.endc"),
+            lambda x: missing(x, TEN, _said(10)),
+            lambda x: missing(x, TEN[:0], _said(0)),
+        ):
+            try:
+                step(line)
+            except ValueError:
+                pass
+            except Exception as e:  # anything but the refusal
+                other.append((line[:80], repr(e)))
+    # Assert
+    assert other == []

@@ -19,29 +19,36 @@ MOST = 10**6  # points of one sweep
 
 
 def number(text) -> float:
-    """A SPICE number: 1e-9, 10n, 10ns, 2meg."""
-    m = re.fullmatch(r"([-+]?[\d.]+(?:e[-+]?\d+)?)(meg|[tgkmunpf])?[a-z]*", text.lower())
-    if not m:
-        raise ValueError(f"not a number in the analysis line: {text!r}")
-    return float(m[1]) * SCALE.get(m[2], 1)
+    """A SPICE number: 1e-9, 10n, 10ns, 2meg. Anything that ngspice might read in another way is refused."""
+    m = re.fullmatch(
+        r"([-+]?(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:e[-+]?[0-9]{1,3})?)(meg|[tgkmunpf])?(?:s|v|hz)?",
+        text.lower(),
+    )
+    value = float(m[1]) * SCALE.get(m[2], 1) if m else math.nan
+    if value and not 1e-30 < abs(value) < 1e30:  # also true for what is no number
+        raise ValueError(f"not a usable number in the analysis line: {text!r}")
+    return value
 
 
-WORDS = dict(op=(0,), dc=(4, 8), ac=(4,), tran=(2, 3, 4))  # how many may follow
+NUM, NAME, N = r"[ \t]+[-+.0-9][-+.0-9a-z]*", r"[ \t]+[a-z][.\w]*", r"[ \t]+[1-9][0-9]{0,6}"
+PLAIN = re.compile(  # the whole line: a known analysis, its words, nothing else
+    rf"[ \t]*\.(op|dc(?:{NAME}(?:{NUM}){{3}}){{1,2}}|ac[ \t]+(?:dec|oct|lin){N}(?:{NUM}){{2}}"
+    rf"|tran(?:{NUM}){{2,4}}(?:[ \t]+uic)?)[ \t]*\r?",
+    re.I | re.A,
+)
 
 
 def analysis(body) -> list[str]:
     """Words of the one analysis line of a deck, without its dot. Only a plain line is accepted."""
-    lines = body.splitlines()
+    lines = body.split("\n")
     at = [k for k, x in enumerate(lines) if re.match(r"\s*\.(op|dc|ac|tran)\b", x, re.I)]
     if len(at) != 1:
         raise ValueError(f"the deck needs one .op, .dc, .ac or .tran line, it has {len(at)}")
-    words = lines[at[0]].lower().split()
-    words[0] = words[0][1:]
-    n = len(words) - 1 - (words[0] == "tran" and words[-1] == "uic")
+    plain = PLAIN.fullmatch(lines[at[0]])
     after = next((x for x in lines[at[0] + 1 :] if x.strip() and x.lstrip()[0] != "*"), "")
-    if n not in WORDS[words[0]] or after.lstrip().startswith("+"):
+    if not plain or after.lstrip().startswith("+"):
         raise ValueError(f"write the analysis in one plain line without a remark: {lines[at[0]]!r}")
-    return words
+    return plain[1].lower().split()
 
 
 def ask(body) -> str:
@@ -59,11 +66,15 @@ def reltol(said) -> float:
     m = re.findall(r"^reltol\s+\(current\)\s*=\s*(\S+)\s*$", said, re.M)
     if len(m) != 1:
         raise ValueError("ngspice did not say its relative tolerance")
-    return float(m[0])
+    if not 0 < (tol := float(m[0])) < 1:
+        raise ValueError(f"ngspice said a relative tolerance of {m[0]}")
+    return tol
 
 
 def planned(words, tol=1e-3) -> np.ndarray:
     """Every value of a .dc or .ac sweep, by the loops of ngspice (dctrcurv.c, acan.c; 41 and 42 are alike)."""
+    if words[0] not in ("dc", "ac"):
+        raise ValueError(f"only a .dc or .ac line has planned values, not .{words[0]}")
     return _dc(words[1:]) if words[0] == "dc" else _ac(words[1:], tol)
 
 
@@ -93,14 +104,14 @@ def _dc(a) -> np.ndarray:
 
 
 def _ac(a, tol) -> np.ndarray:
-    n, (start, stop) = max(int(a[1]), 1), map(number, a[2:4])
+    n, (start, stop) = int(a[1]), map(number, a[2:4])
     if a[0] == "lin":
         if n == 2:
             raise ValueError("ngspice computes only the first of the two points of .ac lin 2")
         if n == 1:
             return np.array([start])
         by = (stop - start) / (n - 1)
-        if by <= 0:
+        if start < 0 or by <= 0:
             raise ValueError("the .ac line does not go upwards")
         return _walk(start, lambda f: f + by, lambda f: f <= stop + by * tol)
     if not 0 < start < stop:
@@ -129,6 +140,8 @@ def missing(body, axis, said) -> str | None:
         return f"ngspice reports {len(rows)} finished analyses, not one"
     if rows[0] != len(axis):
         return f"{len(axis)} rows in the file, ngspice computed {rows[0]}"
+    if not len(axis) or not np.isfinite(axis).all():
+        return "rows are empty or not numbers"
     if words[0] == "op":
         return None if len(axis) == 1 else f"{len(axis)} of 1 points"
     if words[0] != "tran":
@@ -139,8 +152,10 @@ def missing(body, axis, said) -> str | None:
         if len({len(p) for p in plans}) > 1:
             raise ValueError("the .ac line ends too close to the tolerance, move its end a little")
         return _sweep(plans[1], axis)
-    step, stop, *rest = (number(w) for w in words[1:] if w != "uic")
+    step, stop, *rest = map(number, words[1 : -1 if words[-1] == "uic" else None])
     start = rest[0] if rest else 0.0
+    if min([step, *rest[1:]]) <= 0 or not 0 <= start < stop:
+        raise ValueError("the times of the .tran line do not go upwards")
     largest = rest[1] if len(rest) > 1 else max(step, (stop - start) / 50)
     slack = 1e-3 * largest + 1e-7 * stop  # the data has nine digits
     if axis[-1] < stop - slack:
