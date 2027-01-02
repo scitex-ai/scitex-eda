@@ -59,7 +59,9 @@ def size(ctx, d, guard):
                 break
             f = _model(ctx, d, dict(p, ls=ls), wire)
             if f is None:
-                ctx.log("  sizing: no oscillation at", dict(stages=p["stages"], ls=ls))
+                ctx.log(
+                    "  sizing: no steady oscillation measured at", dict(stages=p["stages"], ls=ls)
+                )
                 return None, guard, rows
             seen[ls] = f
             row = dict(stages=p["stages"], ls=ls, model_mhz=round(f, 1), goal_mhz=round(goal, 1))

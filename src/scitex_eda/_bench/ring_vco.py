@@ -35,25 +35,27 @@ def measure_frequency(t, v, i, vdd, t_from):
 
 
 def oscillate(sim, d, tag, netfile, vctl, load_ff, point):
-    """Simulate until enough cycles are seen. None = no sustained oscillation."""
+    """Simulate until enough cycles are seen. None = no steady full-swing oscillation was measured."""
     vdd, tstop = point["vdd_v"], 60e-9  # one pass covers about 150 MHz to 1.1 GHz
+    step = tstop / POINTS
     for _ in range(6):
         body = "\n".join(
             [
                 dut(netfile, "ring_vco"),
                 f"Vdd vdd 0 pwl(0 0 0.1n {vdd})\nVc vctl 0 {vctl}",
                 f"Cload out 0 {load_ff}f",
-                tran(tstop, tstop / POINTS, ["v(out)", "i(vdd)"], uic=True),
+                tran(tstop, step, ["v(out)", "i(vdd)"], uic=True),
             ]
         )
         t, v, i = sim.run(d, tag, body, point["corner"], point["temp_c"])[:3]
         o = measure_frequency(t, v, i, vdd, 0.3 * tstop)
-        if o and o["period"] / (tstop / POINTS) < 60:  # time step too coarse
-            tstop = o["period"] * 40
+        if o and o["period"] / step < 60:  # too coarse: a finer step, and the same time to start up
+            step = o["period"] / 100
             continue
         if o:
             return o
         tstop *= 4
+        step = tstop / POINTS
     return None
 
 
