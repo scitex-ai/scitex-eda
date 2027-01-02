@@ -67,8 +67,7 @@ def refuse_partial(body, text, axis, log):
     """
     if re.search(r"simulation\(s\) aborted|Timestep too small", text):
         raise SimulationError(f"the simulation broke off at {axis[-1]:g}, see {log}")
-    end = _planned_end(body)
-    if end is not None and axis[-1] < end:
+    if _stopped_early(body, axis[-1]):
         raise SimulationError(f"the simulation stopped at {axis[-1]:g}, see {log}")
 
 
@@ -83,13 +82,13 @@ def _number(text) -> float:
     return float(m[1]) * SCALE.get(m[2], 1)
 
 
-def _planned_end(body):
-    """Smallest last point of a complete .tran or .dc run. None when the deck has neither."""
+def _stopped_early(body, last) -> bool:
+    """Compare the last point with the end that the .tran or .dc line plans. A sweep may run downwards."""
     if m := re.search(r"^\s*\.tran\s+\S+\s+(\S+)", body, re.M | re.I):
-        return _number(m[1]) * (1 - 1e-4)
-    if m := re.search(r"^\s*\.dc\s+\S+\s+(\S+)\s+(\S+)\s+(\S+)", body, re.M | re.I):
-        return _number(m[2]) - abs(_number(m[3])) * (1 + 1e-6)
-    return None
+        return bool(last < _number(m[1]) * (1 - 1e-4))
+    if m := re.search(r"^\s*\.dc\s+\S+\s+\S+\s+(\S+)\s+(\S+)", body, re.M | re.I):
+        return bool(abs(last - _number(m[1])) > abs(_number(m[2])) * (1 + 1e-6))
+    return False
 
 
 def read_columns(dat) -> np.ndarray:

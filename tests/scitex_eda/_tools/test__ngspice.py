@@ -95,10 +95,12 @@ def test_a_sweep_has_to_reach_its_last_step(last, refused):
     assert (got == "refused") == refused
 
 
-@pytest.mark.parametrize("line", [".tran 10p 2n", ".TRAN 1e-11 2e-9", ".tran 10ps 2ns uic"])
+@pytest.mark.parametrize(
+    "line", [".dc V1 1.8 0 -0.1", ".tran 10p 2n", ".TRAN 1e-11 2e-9", ".tran 10ps 2ns uic"]
+)
 def test_the_planned_end_is_read_with_units(line):
     # Arrange
-    axis = np.array([0, 1e-9])
+    axis = np.array([0, 1e-9]) if "tran" in line.lower() else np.array([1.8, 0.9])
     # Act
     # Assert
     with pytest.raises(SimulationError, match="stopped"):
